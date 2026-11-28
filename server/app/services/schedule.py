@@ -15,7 +15,6 @@ from app.models.milestone import Milestone
 from app.schemas.work_session import WorkSessionStatus
 from app.schemas.schedule import UserScheduleSlot, UserScheduleSlotPublic, WorkSessionPublic, DayWindow, WorkSessionBatch, UserScheduleSlotBatch
 from app.schemas.goal import GoalStatus
-from app.tasks.work_session import mark_in_progress, mark_completed, notify_pre_start
 from celery.result import AsyncResult
 
 class ScheduleService:

@@ -10,7 +10,6 @@ from app.services.notification import NotificationService
 def get_auth_service(session: AsyncSession = Depends(get_session)) -> AuthService:
     return AuthService(session)
 
-
 def get_oauth_service(session: AsyncSession = Depends(get_session)) -> OAuthService:
     return OAuthService(session)
 
