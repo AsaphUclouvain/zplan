@@ -1,0 +1,233 @@
+/* ---- design tokens ---- */
+.wrap {
+  --ink: #1b1d22;
+  --muted: #767b87;
+  --paper: #f5f6f8;
+  --line: #e2e4e9;
+  --bx: #1f6f78;      /* Brussels accent — deep teal */
+  --anr: #b8863b;     /* Antwerp accent — muted gold */
+
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1rem;
+}
+
+/* ---- toolbar ---- */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.input {
+  flex: 1;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.85rem;
+  background: #fff;
+  color: var(--ink);
+  transition: border-color 0.15s ease;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--bx);
+}
+
+.addBtn {
+  border: none;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.4rem 0.85rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.addBtn:hover:not(:disabled) {
+  background: var(--bx);
+}
+
+.addBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---- navigation ---- */
+.calNav {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.navBtn {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.3rem 0.7rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.navBtn:hover:not(:disabled) {
+  border-color: var(--bx);
+  color: var(--bx);
+}
+
+.navBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---- day grid ---- */
+.grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  overflow-x: auto;
+  padding: 0.5rem;
+}
+
+.dayCol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fafafb;
+  padding: 0.35rem;
+  min-height: 120px;
+}
+
+.dayColPast {
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(0, 0, 0, 0.025),
+    rgba(0, 0, 0, 0.025) 6px,
+    transparent 6px,
+    transparent 12px
+  );
+}
+
+.dayHeader {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  padding: 0.25rem 0.1rem;
+}
+
+.dayHeaderPast {
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+.dayBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+/* ---- task rendering ---- */
+.task {
+  position: relative;
+  width: 100%;
+  min-height: 36px;
+  padding: 0.5rem 1.75rem 0.5rem 0.65rem;
+  border-radius: 6px;
+  background: rgba(31, 111, 120, 0.1);
+  cursor: grab;
+  overflow: hidden;
+  box-sizing: border-box;
+  transition: background 0.15s ease, opacity 0.15s ease;
+  user-select: none;
+}
+
+.task:hover {
+  background: rgba(31, 111, 120, 0.18);
+}
+
+.task:active {
+  cursor: grabbing;
+}
+
+.taskDragging {
+  opacity: 0.4;
+}
+
+/* Tâche dans un jour passé : aucune interaction, pas de curseur grab ni hover */
+.taskPast {
+  cursor: default;
+  opacity: 0.55;
+  filter: grayscale(0.4);
+}
+
+.taskPast:hover {
+  background: rgba(31, 111, 120, 0.1);
+}
+
+.taskPast .taskRemove {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Tâche présente mais non éligible pour le slot sélectionné : non cliquable */
+.taskDisabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  filter: grayscale(0.4);
+}
+
+.taskDisabled:hover {
+  background: rgba(31, 111, 120, 0.1);
+}
+
+.taskDisabled .taskRemove {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.taskTitle {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.taskRemove {
+  position: absolute;
+  top: 50%;
+  right: 0.35rem;
+  transform: translateY(-50%);
+  font-size: 0.9rem;
+  color: var(--muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease, color 0.15s ease;
+}
+
+.task:hover .taskRemove {
+  opacity: 0.7;
+}
+
+.taskRemove:hover {
+  color: var(--ink);
+}

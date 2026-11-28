@@ -1,0 +1,49 @@
+[
+    {
+        "description": "Passer l'examen de math",
+        "start_date": "2026-08-06",
+        "deadline": "2026-08-13",
+        "frequency": "daily",
+        "min_session_duration": 60,
+        "milestones": [
+            { "description": "Comprendre chapitres 1-2", "target_date": "2026-08-07" },
+            { "description": "Faire tous les exercices", "target_date": "2026-08-12" }
+        ]
+    },
+    {
+        "description": "Préparer le projet trimestriel",
+        "start_date": "2026-08-10",
+        "deadline": "2026-11-10",
+        "frequency": "weekly",
+        "min_session_duration": 120,
+        "milestones": [
+            { "description": "Cahier des charges rédigé", "target_date": "2026-08-24" },
+            { "description": "Prototype v1", "target_date": "2026-09-30" },
+            { "description": "Démo finale", "target_date": "2026-11-05" }
+        ]
+    },
+    {
+        "description": "Apprendre vocabulaire anglais",
+        "start_date": "2026-08-06",
+        "deadline": "2026-08-20",
+        "frequency": "n_days",
+        "frequency_value": 3,
+        "min_session_duration": 30,
+        "milestones": [
+            { "description": "500 mots appris", "target_date": "2026-08-13" },
+            { "description": "1000 mots appris", "target_date": "2026-08-20" }
+        ]
+    },
+    {
+        "description": "Sessions intensives de révision",
+        "start_date": "2026-08-06",
+        "deadline": "2026-08-31",
+        "frequency": "irregular",
+        "list_dates": ["2026-08-07", "2026-08-09", "2026-08-15", "2026-08-22"],
+        "min_session_duration": 90,
+        "milestones": [
+            { "description": "Revoir modules A et B", "target_date": "2026-08-09" },
+            { "description": "Simulations d'examen", "target_date": "2026-08-22" }
+        ]
+    }
+]

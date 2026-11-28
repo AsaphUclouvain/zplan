@@ -1,0 +1,46 @@
+User
+- id
+- full_name
+- username
+- email
+- created_at
+- updated_at (handled later)
+- timezone (handled later)
+
+Goal
+- id
+- user_id
+- description
+- start_date
+- deadline
+- frequency (daily|weekly|monthly|n_days|irregular)
+- frequency_value
+- minimum_session_duration
+- status (active|archived|future)
+- created_at
+- success_rate
+
+WorkSession
+- id
+- goal_id (min_duration is taken from there)
+- milestone_id (description is taken from there)
+- user_id
+- scheduled_date
+- detail
+- start_time (will be set when chosen for a time slot)
+- end_time (will be set when chosen for a time slot)
+- status (pending|scheduled|in_progess|completed)
+- success_rate (titre informatif)
+
+Milestone
+- id
+- goal_id
+- description
+- target_date
+
+Event(for pop-up)
+- id
+- user_id
+- work_session_id
+- execute_at
+- status (pending|yes|no)

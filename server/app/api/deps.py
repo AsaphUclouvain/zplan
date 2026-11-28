@@ -1,0 +1,24 @@
+from fastapi import Depends
+from sqlmodel.ext.asyncio.session import AsyncSession
+from app.core.database import get_session
+from app.services.auth import AuthService
+from app.services.oauth import OAuthService
+from app.services.goal import GoalService
+from app.services.schedule import ScheduleService
+from app.services.notification import NotificationService
+
+def get_auth_service(session: AsyncSession = Depends(get_session)) -> AuthService:
+    return AuthService(session)
+
+
+def get_oauth_service(session: AsyncSession = Depends(get_session)) -> OAuthService:
+    return OAuthService(session)
+
+def get_goal_service(session: AsyncSession = Depends(get_session)) -> GoalService:
+    return GoalService(session)
+
+def get_schedule_service(session: AsyncSession = Depends(get_session)) -> ScheduleService:
+    return ScheduleService(session)
+
+def get_notification_service(session: AsyncSession = Depends(get_session)) -> NotificationService:
+    return NotificationService(session)

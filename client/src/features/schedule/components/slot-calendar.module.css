@@ -1,0 +1,174 @@
+/* ---- design tokens ---- */
+.wrap {
+  --ink: #1b1d22;
+  --muted: #767b87;
+  --paper: #f5f6f8;
+  --line: #e2e4e9;
+  --bx: #1f6f78;      /* Brussels accent — deep teal */
+  --anr: #b8863b;     /* Antwerp accent — muted gold */
+  --reserved: #333;/* other people's bookings */
+
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1rem;
+}
+
+/* ---- toolbar ---- */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.pill {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.pillActive {
+  background: var(--ink);
+  color: #fff;
+}
+
+.savingTag {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- calendar shell / FullCalendar var overrides ---- */
+.calendarShell {
+  --fc-border-color: var(--line);
+  --fc-page-bg-color: #fff;
+  --fc-neutral-bg-color: #fafafb;
+  --fc-today-bg-color: rgba(31, 111, 120, 0.06);
+  --fc-now-indicator-color: var(--reserved);
+  --fc-button-bg-color: #fff;
+  --fc-button-text-color: var(--ink);
+  --fc-button-border-color: var(--line);
+  --fc-button-hover-bg-color: var(--paper);
+  --fc-button-active-bg-color: var(--ink);
+  --fc-event-border-color: transparent;
+  --fc-classic-event: none;
+  /* --fc-classic-highlight: #333; */
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.calendarShell :global(.fc) {
+  border: 3px solid var(--bx);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.85rem;
+}
+
+.calendarShell :global(.fc-toolbar-title) {
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.calendarShell :global(.fc-timegrid-slot-label-cushion) {
+  font-family: ui-monospace, "JetBrains Mono", monospace;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.calendarShell :global(.fc-col-header-cell-cushion) {
+  font-weight: 600;
+  color: var(--ink);
+  padding: 0.5rem 0;
+}
+
+/* ---- ticket-stub event rendering ---- */
+.stub {
+  position: relative;
+  height: 100%;
+  /* padding: 0.3rem 0.5rem 0.3rem 0.55rem; */
+  /* border-left: 3px solid var(--bx); */
+  border-radius: 0 6px 6px 0;
+  background: rgba(31, 111, 120, 0.1);
+  overflow: hidden;
+}
+
+.stubMine {
+  background: rgb(87, 193, 197);
+}
+
+.stubReserved {
+  background: #333;
+}
+
+.stubTime {
+  display: block;
+  font-family: ui-monospace, "JetBrains Mono", monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: white;
+}
+
+.stubDescription {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: white;
+  margin-top: 0.1rem;
+}
+
+.stubMeta {
+  display: block;
+  font-size: 0.72rem;
+  color: white;
+  margin-top: 0.1rem;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: white;
+  margin-right: 0.35rem;
+}
+
+.stubRemove {
+  position: absolute;
+  top: 0.15rem;
+  right: 0.35rem;
+  font-size: 1rem;
+  color: white;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.stub:hover {
+  opacity: 1;
+}
+
+.stubRemove {
+  opacity: 0.7;
+}
+
+.dayPast {
+  background: rgba(0, 0, 0, 0.03);
+}
+.dayHeaderPast {
+  color: var(--muted);
+  opacity: 0.6;
+}
