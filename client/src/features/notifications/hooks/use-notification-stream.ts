@@ -8,6 +8,7 @@ import { paths as apiPaths } from "@/config/api-paths";
 import { notificationsKey } from "../api/use-notifications";
 
 const MAX_RETRY_DELAY = 30_000;
+const TOAST_DURATION = 5_000;
 
 interface StreamNotification {
     id: string;
@@ -32,8 +33,11 @@ export const useNotificationStream = () => {
 
         const onNotification = (event: MessageEvent<string>) => {
             const data: StreamNotification = JSON.parse(event.data);
-            toast(data.title);
             queryClient.invalidateQueries({ queryKey: notificationsKey });
+            // Sonner pauses its timer while the tab is hidden, so pop-ups
+            // received in the background would pile up. The list keeps them.
+            if (document.hidden) return;
+            toast(data.title, { id: data.id, duration: TOAST_DURATION });
         };
 
         const open = () => {
