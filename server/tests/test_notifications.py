@@ -1,3 +1,4 @@
+import asyncio
 from datetime import timedelta
 
 from sqlmodel import select, update
@@ -62,6 +63,25 @@ async def test_booking_creates_reminder_events(make_client):
     assert all(e.status == EventStatus.pending for e in events)
     assert events[1].due_at_utc - events[0].due_at_utc == timedelta(minutes=10)
     assert events[0].title == "Starts in 10 min: Read chapter 3"
+
+
+async def test_booking_twice_at_once_creates_events_once(make_client):
+    # React dev mode runs the booking effect twice, so the client sends two
+    # identical requests at the same time.
+    client = await make_client()
+    await register(client)
+    start_in, length = timedelta(minutes=30), timedelta(minutes=50)
+    ws_id = await pending_work_session(await me(client), (utc_now() + start_in).date())
+    body = slot_body(ws_id, start_in, length)
+
+    first, second = await asyncio.gather(
+        client.post("/api/v1/schedule/slot", json=body),
+        client.post("/api/v1/schedule/slot", json=body),
+    )
+
+    assert sorted([first.status_code, second.status_code]) == [201, 400]
+    kinds = [e.payload["kind"] for e in await _events(ws_id)]
+    assert kinds == ["pre_start", "start", "checkin", "checkin", "end"]
 
 
 async def test_past_moments_are_not_scheduled(make_client):

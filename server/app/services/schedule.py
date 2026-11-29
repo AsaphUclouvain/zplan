@@ -216,9 +216,11 @@ class ScheduleService:
                 detail="User not logged in"
             )
 
+        # Lock the row: a second booking of the same session waits here,
+        # then sees it scheduled, instead of creating its events twice.
         work_session = (
             await self.session.exec(
-                select(WorkSession).where(WorkSession.id == data.id)
+                select(WorkSession).where(WorkSession.id == data.id).with_for_update()
             )
         ).first()
 
@@ -373,4 +375,4 @@ class ScheduleService:
         for ws in work_sessions:
             if not (ws.start_time >= data.end_time or ws.end_time <= data.start_time):
                 return True
-        return False
+        return False
