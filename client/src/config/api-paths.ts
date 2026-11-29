@@ -40,5 +40,20 @@ export const paths = {
     scheduled: {
       getHref: ()=> '/schedule/scheduled'
     }
+  },
+
+  notification: {
+    list: {
+      getHref: (page: number, limit: number) => `/notification/list?page=${page}&limit=${limit}`
+    },
+    read: {
+      getHref: (id: string) => `/notification/read/${id}`
+    },
+    readAll: {
+      getHref: () => '/notification/read-all'
+    },
+    stream: {
+      getHref: () => '/stream'
+    }
   }
 } as const;
