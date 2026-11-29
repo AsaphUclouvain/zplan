@@ -4,7 +4,7 @@
 
 ```sh
 cp .env.example .env   # then set the secrets
-docker compose up --build
+docker compose --env-file server/.env up --build
 ```
 
 - Client: http://localhost:3000

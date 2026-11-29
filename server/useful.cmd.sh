@@ -49,6 +49,9 @@ uv run uvicorn app.main:app --reload
 sudo docker compose down -v   # supprime les conteneurs ET les volumes
 sudo docker compose up -d     # recrée tout proprement
 
+#restart a container
+sudo docker restart <container_id>
+
 # Delete a container
 docker rm --force redis
 

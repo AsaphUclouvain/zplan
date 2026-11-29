@@ -46,7 +46,6 @@ class Event(SQLModel, table=True):
     status: EventStatus = Field(
         default=EventStatus.pending,
         sa_column=Column(SAEnum(EventStatus), nullable=False),
-        index=True,
     )
     attempts: int = Field(default=0)
     promoted_at: Optional[datetime] = Field(default=None, sa_type=DateTime(timezone=True))

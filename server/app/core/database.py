@@ -47,6 +47,8 @@ def _import_models() -> None:
     import app.models.goal          # noqa: F401
     import app.models.work_session  # noqa: F401
     import app.models.milestone     # noqa: F401
+    import app.models.event         # noqa: F401
+    import app.models.notification  # noqa: F401
 
 @contextmanager
 def get_session_sync() -> Generator[Session, None, None]:
