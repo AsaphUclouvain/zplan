@@ -2,7 +2,6 @@ import Link from "next/link";
 import {GoHome, GoHomeFill} from "react-icons/go";
 import { RiCalendarScheduleLine, RiCalendarScheduleFill } from "react-icons/ri";
 import { HiOutlineTrophy, HiMiniTrophy } from "react-icons/hi2";
-import { HiOutlineBell, HiMiniBell } from "react-icons/hi2";
 import { RiTaskLine, RiTaskFill } from 'react-icons/ri';
 import { IoNotificationsOutline, IoNotificationsSharp } from "react-icons/io5";
 import { cn } from "@/lib/utils";
@@ -31,12 +30,6 @@ const routes = [
         href: "/schedule",
         icon: RiCalendarScheduleLine,
         activeIcon: RiCalendarScheduleFill 
-    },
-    {
-        label: "actions center",
-        href: "/actions",
-        icon: HiOutlineBell,
-        activeIcon: HiMiniBell
     },
     {
         label: "notifications",
