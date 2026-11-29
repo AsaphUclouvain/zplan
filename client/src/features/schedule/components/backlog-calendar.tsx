@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
-import type { WorkSessionPublic } from "../api/use-work-session-days";
+import type { WorkSessionPublic } from "../api/use-backlog";
 import { useRollingWindow } from "../hooks/use-rolling-window";
 
 import styles from "./backlog-calendar.module.css";
@@ -13,28 +13,28 @@ interface ReorderUpdate {
 }
 
 interface BacklogCalendarProps {
-  tasks: WorkSessionPublic[];
-  onAddTask?: (title: string, date: string, min_duration: number) => void | Promise<void>;
-  onDeleteTask?: (id: string) => void | Promise<void>;
-  onReorderTasks?: (updates: ReorderUpdate[]) => void | Promise<void>;
-  onPickTask?: (id: string) => void;
+  workSessions: WorkSessionPublic[];
+  onAddWorkSession?: (title: string, date: string, min_duration: number) => void | Promise<void>;
+  onDeleteWorkSession?: (id: string) => void | Promise<void>;
+  onReorderWorkSessions?: (updates: ReorderUpdate[]) => void | Promise<void>;
+  onPickWorkSession?: (id: string) => void;
   busy?: boolean;
-  /** Si fourni, seules les tâches dont l'id figure dans cet ensemble peuvent
+  /** Si fourni, seules les sessions dont l'id figure dans cet ensemble peuvent
    *  être sélectionnées (clic). Les autres sont affichées en grisé. */
-  eligibleTaskIds?: Set<string>;
+  eligibleWorkSessionIds?: Set<string>;
   /** Remonte les dates (YYYY-MM-DD) des jours actuellement affichés. */
   onVisibleDatesChange?: (dates: string[]) => void;
 }
 
 const DAY_MS = 86_400_000;
 
-// Hauteur d'une tâche en fonction de sa durée (minutes) : une base + une
-// échelle proportionnelle, pour que les tâches plus longues soient plus hautes.
-const TASK_BASE_HEIGHT = 36;
-const TASK_HEIGHT_PER_MINUTE = 0.4;
+// Hauteur d'une session en fonction de sa durée (minutes) : une base + une
+// échelle proportionnelle, pour que les sessions plus longues soient plus hautes.
+const WORK_SESSION_BASE_HEIGHT = 36;
+const WORK_SESSION_HEIGHT_PER_MINUTE = 0.4;
 
-function taskHeight(minDuration: number): number {
-  return Math.max(TASK_BASE_HEIGHT, TASK_BASE_HEIGHT + minDuration * TASK_HEIGHT_PER_MINUTE);
+function workSessionHeight(minDuration: number): number {
+  return Math.max(WORK_SESSION_BASE_HEIGHT, WORK_SESSION_BASE_HEIGHT + minDuration * WORK_SESSION_HEIGHT_PER_MINUTE);
 }
 
 function toDateKey(d: Date): string {
@@ -59,13 +59,13 @@ function formatDayHeader(d: Date): string {
 }
 
 export default function BacklogCalendar({
-  tasks,
-  onAddTask,
-  onDeleteTask,
-  onReorderTasks,
-  onPickTask,
+  workSessions,
+  onAddWorkSession,
+  onDeleteWorkSession,
+  onReorderWorkSessions,
+  onPickWorkSession,
   busy = false,
-  eligibleTaskIds,
+  eligibleWorkSessionIds,
   onVisibleDatesChange,
 }: BacklogCalendarProps) {
   const { startOfToday, visibleDays } = useRollingWindow();
@@ -74,7 +74,7 @@ export default function BacklogCalendar({
   const [windowOffset, setWindowOffset] = useState(0);
   const locked = busy;
 
-  // Tâche en cours de drag (pour le feedback visuel).
+  // Session en cours de drag (pour le feedback visuel).
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
 
@@ -88,9 +88,9 @@ export default function BacklogCalendar({
     return Array.from({ length: visibleDays }, (_, i) => addDays(base, i));
   }, [startOfToday, windowOffset, visibleDays]);
 
-  const tasksByDay = useMemo(() => {
+  const workSessionsByDay = useMemo(() => {
     const map = new Map<string, WorkSessionPublic[]>();
-    for (const t of tasks) {
+    for (const t of workSessions) {
       const arr = map.get(t.date) ?? [];
       arr.push(t);
       map.set(t.date, arr);
@@ -99,7 +99,7 @@ export default function BacklogCalendar({
       arr.sort((a, b) => a.order - b.order);
     }
     return map;
-  }, [tasks]);
+  }, [workSessions]);
 
   const startOfTodayKey = useMemo(() => toDateKey(startOfToday), [startOfToday]);
 
@@ -110,64 +110,64 @@ export default function BacklogCalendar({
 
   const handleAdd = async () => {
     const title = draft.trim();
-    if (!title || !onAddTask || isBusy) return;
+    if (!title || !onAddWorkSession || isBusy) return;
     setPending(true);
     try {
-      await onAddTask(title, startOfTodayKey, 120);
+      await onAddWorkSession(title, startOfTodayKey, 120);
       setDraft("");
     } finally {
       setPending(false);
     }
   };
 
-  const handleTaskClick = (id: string) => {
-    onPickTask?.(id);
+  const handleWorkSessionClick = (id: string) => {
+    onPickWorkSession?.(id);
   };
 
   const handleDelete = async (id: string) => {
-    if (!onDeleteTask || isBusy) return;
+    if (!onDeleteWorkSession || isBusy) return;
     setPending(true);
     try {
-      await onDeleteTask(id);
+      await onDeleteWorkSession(id);
     } finally {
       setPending(false);
     }
   };
 
-  // Drop d'une tâche sur un jour : déplace la tâche, recalcule l'ordre des
-  // tâches du jour d'arrivée (et du jour de départ si différent).
+  // Drop d'une session sur un jour : déplace la session, recalcule l'ordre des
+  // sessions du jour d'arrivée (et du jour de départ si différent).
   const handleDrop = useCallback(
-    async (taskId: string, targetDate: string) => {
+    async (workSessionId: string, targetDate: string) => {
       setDraggingId(null);
       setDropTarget(null);
-      const task = tasks.find((t) => t.id === taskId);
-      if (!task || !onReorderTasks) return;
-      if (task.date === targetDate) return;
+      const workSession = workSessions.find((t) => t.id === workSessionId);
+      if (!workSession || !onReorderWorkSessions) return;
+      if (workSession.date === targetDate) return;
 
-      const sourceTasks = tasks.filter((t) => t.date === task.date && t.id !== taskId);
-      const targetTasks = tasks.filter((t) => t.date === targetDate && t.id !== taskId);
+      const sourceWorkSessions = workSessions.filter((t) => t.date === workSession.date && t.id !== workSessionId);
+      const targetWorkSessions = workSessions.filter((t) => t.date === targetDate && t.id !== workSessionId);
 
       const updates: ReorderUpdate[] = [
-        // La tâche déposée prend la dernière position du jour cible.
-        { id: taskId, order: targetTasks.length, date: targetDate },
+        // La session déposée prend la dernière position du jour cible.
+        { id: workSessionId, order: targetWorkSessions.length, date: targetDate },
       ];
-      targetTasks.forEach((t, i) => {
+      targetWorkSessions.forEach((t, i) => {
         updates.push({ id: t.id, order: i, date: t.date });
       });
-      sourceTasks.forEach((t, i) => {
+      sourceWorkSessions.forEach((t, i) => {
         updates.push({ id: t.id, order: i, date: t.date });
       });
 
       setPending(true);
       try {
-        await onReorderTasks(updates);
+        await onReorderWorkSessions(updates);
       } catch {
         // Laisser la liste telle quelle ; le parent peut annuler.
       } finally {
         setPending(false);
       }
     },
-    [tasks, onReorderTasks]
+    [workSessions, onReorderWorkSessions]
   );
 
   return (
@@ -175,7 +175,7 @@ export default function BacklogCalendar({
       <div className={styles.toolbar}>
         <input
           className={styles.input}
-          placeholder="New task…"
+          placeholder="New work session…"
           value={draft}
           disabled={isBusy}
           onChange={(e) => setDraft(e.target.value)}
@@ -218,7 +218,7 @@ export default function BacklogCalendar({
       <div className={styles.grid} role="grid" aria-label="Backlog">
         {days.map((day) => {
           const key = toDateKey(day);
-          const dayTasks = tasksByDay.get(key) ?? [];
+          const dayWorkSessions = workSessionsByDay.get(key) ?? [];
           const past = isPastDay(key, startOfTodayKey);
           return (
             <div
@@ -238,16 +238,16 @@ export default function BacklogCalendar({
                 {formatDayHeader(day)}
               </div>
               <div className={styles.dayBody}>
-                {dayTasks.map((t) => {
-                  const selectable = !past && (!eligibleTaskIds || eligibleTaskIds.has(t.id));
+                {dayWorkSessions.map((t) => {
+                  const selectable = !past && (!eligibleWorkSessionIds || eligibleWorkSessionIds.has(t.id));
                   return (
                     <div
                       key={t.id}
-                      className={`${styles.task} ${past ? styles.taskPast : ""} ${!selectable && eligibleTaskIds ? styles.taskDisabled : ""} ${draggingId === t.id ? styles.taskDragging : ""}`}
-                      style={{ minHeight: taskHeight(t.min_duration) }}
+                      className={`${styles.workSession} ${past ? styles.workSessionPast : ""} ${!selectable && eligibleWorkSessionIds ? styles.workSessionDisabled : ""} ${draggingId === t.id ? styles.workSessionDragging : ""}`}
+                      style={{ minHeight: workSessionHeight(t.min_duration) }}
                       draggable={!isBusy && !past}
                       onClick={() => {
-                        if (selectable) handleTaskClick(t.id);
+                        if (selectable) handleWorkSessionClick(t.id);
                       }}
                       onDragStart={() => setDraggingId(t.id)}
                       onDragEnd={() => {
@@ -255,10 +255,10 @@ export default function BacklogCalendar({
                         setDropTarget(null);
                       }}
                     >
-                      <span className={styles.taskTitle}>{t.description}</span>
+                      <span className={styles.workSessionTitle}>{t.description}</span>
                       <span
-                        className={styles.taskRemove}
-                        data-task-remove
+                        className={styles.workSessionRemove}
+                        data-work-session-remove
                         aria-hidden
                         onClick={(e) => {
                           e.stopPropagation();

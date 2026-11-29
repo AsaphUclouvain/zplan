@@ -146,8 +146,8 @@
   flex: 1;
 }
 
-/* ---- task rendering ---- */
-.task {
+/* ---- work session rendering ---- */
+.workSession {
   position: relative;
   width: 100%;
   min-height: 36px;
@@ -161,58 +161,58 @@
   user-select: none;
 }
 
-.task:hover {
+.workSession:hover {
   background: rgba(31, 111, 120, 0.18);
 }
 
-.task:active {
+.workSession:active {
   cursor: grabbing;
 }
 
-.taskDragging {
+.workSessionDragging {
   opacity: 0.4;
 }
 
 /* Tâche dans un jour passé : aucune interaction, pas de curseur grab ni hover */
-.taskPast {
+.workSessionPast {
   cursor: default;
   opacity: 0.55;
   filter: grayscale(0.4);
 }
 
-.taskPast:hover {
+.workSessionPast:hover {
   background: rgba(31, 111, 120, 0.1);
 }
 
-.taskPast .taskRemove {
+.workSessionPast .workSessionRemove {
   opacity: 0;
   pointer-events: none;
 }
 
 /* Tâche présente mais non éligible pour le slot sélectionné : non cliquable */
-.taskDisabled {
+.workSessionDisabled {
   cursor: not-allowed;
   opacity: 0.55;
   filter: grayscale(0.4);
 }
 
-.taskDisabled:hover {
+.workSessionDisabled:hover {
   background: rgba(31, 111, 120, 0.1);
 }
 
-.taskDisabled .taskRemove {
+.workSessionDisabled .workSessionRemove {
   opacity: 0;
   pointer-events: none;
 }
 
-.taskTitle {
+.workSessionTitle {
   display: block;
   font-size: 0.82rem;
   color: var(--ink);
   pointer-events: none;
 }
 
-.taskRemove {
+.workSessionRemove {
   position: absolute;
   top: 50%;
   right: 0.35rem;
@@ -224,10 +224,10 @@
   transition: opacity 0.12s ease, color 0.15s ease;
 }
 
-.task:hover .taskRemove {
+.workSession:hover .workSessionRemove {
   opacity: 0.7;
 }
 
-.taskRemove:hover {
+.workSessionRemove:hover {
   color: var(--ink);
 }

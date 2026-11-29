@@ -60,16 +60,16 @@ export function SlotBooking() {
   useEffect(() => {
     const start = searchParams.get("start");
     const end = searchParams.get("end");
-    const taskId = searchParams.get("taskId");
-    if (!start || !end || !taskId) return;
+    const workSessionId = searchParams.get("workSessionId");
+    if (!start || !end || !workSessionId) return;
 
     const day = toDateKey(new Date(start));
-    createSlot.mutate({ id: taskId, day, start_time: start, end_time: end, detail: null });
+    createSlot.mutate({ id: workSessionId, day, start_time: start, end_time: end, detail: null });
 
     const next = new URLSearchParams(searchParams.toString());
     next.delete("start");
     next.delete("end");
-    next.delete("taskId");
+    next.delete("workSessionId");
     next.delete("title");
     next.delete("min_duration");
     router.replace(`/schedule${next.toString() ? `?${next.toString()}` : ""}`, { scroll: false });
@@ -92,10 +92,10 @@ export function SlotBooking() {
         ]}
         onCreateSlot={({ start, end }) => {
           // L'utilisateur a choisi un slot vide : on le redirige tout de suite
-          // vers /tasks pour choisir une session. Le slot n'est créé que si une
-          // session éligible est finalement choisie (retour avec taskId).
+          // vers /backlog pour choisir une session. Le slot n'est créé que si une
+          // session éligible est finalement choisie (retour avec workSessionId).
           const params = new URLSearchParams({ start, end });
-          router.push(`/tasks?${params.toString()}`);
+          router.push(`/backlog?${params.toString()}`);
         }}
         onDeleteSlot={async (id) => {
           // TODO: replace with `await api.delete("/schedule/slot", { id })`

@@ -3,8 +3,8 @@
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { WorkSessionPublic } from "../api/use-work-session-days";
-import { useWorkSessionDays, useUpdateWorkSessionDay } from "../api/use-work-session-days";
+import type { WorkSessionPublic } from "../api/use-backlog";
+import { useBacklog, useMoveBacklogWorkSession } from "../api/use-backlog";
 
 // FullCalendar touches window/DOM APIs — never render it on the server.
 const BacklogCalendar = dynamic(() => import("./backlog-calendar"), {
@@ -26,10 +26,10 @@ export function BacklogPicking() {
   }, []);
 
   // Chargement des sessions pour les jours affichés.
-  const { data: batches, isLoading } = useWorkSessionDays(visibleDates);
+  const { data: batches, isLoading } = useBacklog(visibleDates);
 
-  // PATCH /work_session/days : déplace une session vers un autre jour.
-  const updateDay = useUpdateWorkSessionDay();
+  // PATCH /schedule/backlog : déplace une session vers un autre jour.
+  const moveWorkSession = useMoveBacklogWorkSession();
 
   // État local des sessions : les mutations (add/delete/reorder) sont
   // appliquées ici de façon optimiste, par-dessus les données chargées.
@@ -54,7 +54,7 @@ export function BacklogPicking() {
   const slotDuration = start && end ? durationMinutes(start, end) : 0;
 
   // Sessions dont la durée minimale tient dans le slot sélectionné.
-  const eligibleTaskIds = useMemo(() => {
+  const eligibleWorkSessionIds = useMemo(() => {
     if (!picking) return undefined;
     const set = new Set<string>();
     for (const s of sessions) {
@@ -64,10 +64,10 @@ export function BacklogPicking() {
   }, [sessions, picking, slotDuration]);
 
   function nextOrder(list: WorkSessionPublic[]) {
-    return list.length ? Math.max(...list.map((t) => t.order)) + 1 : 1;
+    return list.length ? Math.max(...list.map((s) => s.order)) + 1 : 1;
   }
 
-  const handlePickTask = (id: string) => {
+  const handlePickWorkSession = (id: string) => {
     if (!start || !end) return;
     const session = sessions.find((s) => s.id === id);
     if (!session || session.min_duration > slotDuration) return; // non éligible
@@ -76,7 +76,7 @@ export function BacklogPicking() {
     const params = new URLSearchParams({
       start,
       end,
-      taskId: session.id,
+      workSessionId: session.id,
       title: session.description,
       min_duration: String(session.min_duration),
     });
@@ -110,10 +110,10 @@ export function BacklogPicking() {
       {isLoading && <p style={{ fontSize: "0.85rem", color: "#767b87" }}>Chargement des sessions…</p>}
 
       <BacklogCalendar
-        tasks={sessions}
+        workSessions={sessions}
         onVisibleDatesChange={handleVisibleDatesChange}
-        eligibleTaskIds={eligibleTaskIds}
-        onAddTask={async (description: string, date: string, min_duration: number) => {
+        eligibleWorkSessionIds={eligibleWorkSessionIds}
+        onAddWorkSession={async (description: string, date: string, min_duration: number) => {
           const tempId = crypto.randomUUID();
 
           // Optimistic local update — immediate visual feedback
@@ -129,7 +129,7 @@ export function BacklogPicking() {
             setSessions((prev) => prev.filter((s) => s.id !== tempId));
           }
         }}
-        onDeleteTask={async (id) => {
+        onDeleteWorkSession={async (id) => {
           // Snapshot for potential rollback
           const removed = sessions.find((s) => s.id === id);
 
@@ -147,7 +147,7 @@ export function BacklogPicking() {
             }
           }
         }}
-        onReorderTasks={async (updates) => {
+        onReorderWorkSessions={async (updates) => {
           const byId = new Map(
             updates.map((u) => [u.id, { order: u.order, date: u.date }])
           );
@@ -178,7 +178,7 @@ export function BacklogPicking() {
             // Envoie un PATCH par session déplacée vers un autre jour.
             if (moved.length > 0) {
               await Promise.all(
-                moved.map((m) => updateDay.mutateAsync({ id: m.id, date: m.date }))
+                moved.map((m) => moveWorkSession.mutateAsync({ id: m.id, date: m.date }))
               );
             }
           } catch {
@@ -187,7 +187,7 @@ export function BacklogPicking() {
             throw new Error("Failed to move session");
           }
         }}
-        onPickTask={handlePickTask}
+        onPickWorkSession={handlePickWorkSession}
       />
     </main>
   );

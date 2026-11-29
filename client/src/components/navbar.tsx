@@ -3,7 +3,7 @@ import { MobileSidebar } from "./mobile-sidebar"
 
 const defaultMap = {
   title: "Home",
-  description: "Monitor all of your projects and tasks here",
+  description: "Monitor all of your goals and work sessions here",
 };
 
 export const Navbar = () => {

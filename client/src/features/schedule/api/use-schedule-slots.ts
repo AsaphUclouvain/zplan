@@ -71,7 +71,7 @@ export const useDeleteSlot = () => {
     onSuccess: () => {
       toast.success("slot cancelled!");
       queryClient.invalidateQueries({ queryKey: ["schedule", "slots"] });
-      queryClient.invalidateQueries({ queryKey: ["work-session", "days"] });
+      queryClient.invalidateQueries({ queryKey: ["backlog"] });
     },
   });
 }

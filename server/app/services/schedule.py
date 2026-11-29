@@ -20,7 +20,7 @@ class ScheduleService:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def get_day_work_sessions(
+    async def get_backlog(
         self,
         data: DayWindow,
         auth_context: Optional[AuthContext]
@@ -71,7 +71,7 @@ class ScheduleService:
             )
         return response_data
 
-    async def update_day_work_session(
+    async def move_backlog_work_session(
         self,
         ws_id: UUID,
         new_ws_date: date,

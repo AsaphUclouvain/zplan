@@ -109,7 +109,7 @@ After the goal is created, the application automatically schedules work sessions
 
 Each session is inserted into the corresponding **Daily Backlog**, provided there is enough remaining time available that day.
 
-A **Daily Backlog** is the collection of tasks that the user plans and organizes for a specific day.
+A **Daily Backlog** is the collection of work sessions that the user plans and organizes for a specific day.
 
 ---
 
