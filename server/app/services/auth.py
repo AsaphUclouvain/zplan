@@ -21,7 +21,7 @@ class AuthService:
         data: UserLogin,
         auth_context: Optional[AuthContext] = None
     ) -> tuple[AuthResponse, str]:
-        if auth_context:
+        if auth_context: # fix: this is not supposed to be an error
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, 
                 detail="Already authenticated"
