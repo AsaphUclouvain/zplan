@@ -1,4 +1,3 @@
-import json
 from collections import defaultdict
 from typing import Optional
 from datetime import timedelta, date
@@ -8,14 +7,13 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel import select, func, and_
 from app.core.security import AuthContext
 from app.core.time_config import utc_now
-from app.core.redis import get_redis
 from app.models.work_session import WorkSession
 from app.models.goal import Goal
 from app.models.milestone import Milestone
 from app.schemas.work_session import WorkSessionStatus
 from app.schemas.schedule import UserScheduleSlot, UserScheduleSlotPublic, WorkSessionPublic, DayWindow, WorkSessionBatch, UserScheduleSlotBatch
 from app.schemas.goal import GoalStatus
-from celery.result import AsyncResult
+from app.services.session_events import build_session_events, cancel_session_events
 
 class ScheduleService:
 
@@ -274,7 +272,6 @@ class ScheduleService:
                 detail="Slot already reserved"
             )
 
-        # Create events for each step and chekin
         work_session.status = WorkSessionStatus.scheduled 
         work_session.start_time = data.start_time
         work_session.end_time = data.end_time
@@ -286,6 +283,14 @@ class ScheduleService:
                 select(Milestone).where(Milestone.id == work_session.milestone_id)
             )
         ).first()
+
+        # Create events for each step and chekin
+        self.session.add_all(
+            build_session_events(
+                work_session,
+                milestone_session.description if milestone_session else goal_session.description
+            )
+        )
 
         return UserScheduleSlotPublic(
             id=str(data.id),
@@ -341,20 +346,7 @@ class ScheduleService:
                 detail="Slot is locked"
             )
 
-        if work_session.start_task_id:
-            AsyncResult(work_session.start_task_id).revoke()
-            work_session.start_task_id = None
-        if work_session.completed_task_id:
-            AsyncResult(work_session.completed_task_id).revoke()
-            work_session.completed_task_id = None
-        if work_session.notify_start_id:
-            redis = get_redis()
-            redis.publish(
-                f"user:{auth_context.user.id}:notifications",
-                json.dumps({"type": "cancel_pre_start", "work_session_id": str(work_session_id)})
-            )
-            AsyncResult(work_session.notify_start_id).revoke()
-            work_session.notify_start_id = None
+        await cancel_session_events(self.session, work_session.id)
         work_session.start_time = None
         work_session.end_time = None
         work_session.detail = None

@@ -49,6 +49,9 @@ class Settings(BaseSettings):
 
     PING_INTERVAL: int = 15
 
+    PRE_START_REMINDER_MINUTES: int = 10
+    NOTIFICATION_WORKERS_ENABLED: bool = True
+
     @property
     def is_production(self) -> bool:
         return self.ENVIRONMENT == "production"
