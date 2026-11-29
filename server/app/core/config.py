@@ -18,7 +18,6 @@ class Settings(BaseSettings):
 
     FRONTEND_URL: str = "http://localhost:3000"
     ENVIRONMENT: str = "development"
-    AUTO_CREATE_TABLES: bool = True
 
     DB_POOL_SIZE: int = 10
     DB_MAX_OVERFLOW: int = 20
@@ -55,10 +54,6 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.ENVIRONMENT == "production"
-
-    @property
-    def auto_create_tables(self) -> bool:
-        return self.AUTO_CREATE_TABLES and not self.is_production
 
 
 settings = Settings()

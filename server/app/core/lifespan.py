@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI
 from app.core.config import settings
 from app.core.redis import init_redis, close_redis
-from app.core.database import create_db_and_tables, dispose_engine
+from app.core.database import dispose_engine
 from app.services.promotion import promotion_loop
 from app.services.dispatcher import dispatch_loop
 from app.services.reconcilier import reconcile_loop
@@ -11,9 +11,8 @@ from app.services.reconcilier import reconcile_loop
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # The schema is managed by Alembic: see app/core/migrate.py.
     await init_redis()
-    if settings.auto_create_tables:
-        await create_db_and_tables()
 
     # Postgres -> Redis -> SSE pipeline. The SSE hub lives in this process,
     # so run the server with a single worker.

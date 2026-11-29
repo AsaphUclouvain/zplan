@@ -31,7 +31,8 @@ services:
 
   server:
     build: ./server
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    # Migrate first, so `docker compose up` always runs on the latest schema.
+    command: sh -c "python -m app.core.migrate && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --timeout-graceful-shutdown 5"
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       REDIS_URL: redis://redis:6379/0
@@ -48,6 +49,7 @@ services:
       - "8000:8000"
     volumes:
       - ./server/app:/app/app
+      - ./server/migrations:/app/migrations
     depends_on:
       postgres:
         condition: service_healthy
