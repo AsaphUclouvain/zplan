@@ -83,9 +83,14 @@ class ScheduleService:
                 detail="User not logged in"
             )
 
+        # Only the user's own sessions: someone else's looks the same as a
+        # missing one, so the answer does not reveal that it exists.
         ws = (
             await self.session.exec(
-                select(WorkSession).where(WorkSession.id == ws_id)
+                select(WorkSession).where(
+                    WorkSession.id == ws_id,
+                    WorkSession.user_id == auth_context.user.id,
+                )
             )
         ).first()
 
