@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrent } from "@/features/auth/queries";
+import { NotificationList } from "@/features/notifications/components/notification-list";
 
 
 const NotificationsPage = async () => {
@@ -9,7 +10,7 @@ const NotificationsPage = async () => {
 
     return (
         <div>
-            This is the notifications page
+            <NotificationList/>
         </div>
     )
 }
