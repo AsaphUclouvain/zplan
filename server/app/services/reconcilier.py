@@ -58,7 +58,7 @@ async def reconcile() -> dict:
             await session.exec(
                 update(Event)
                 .where(
-                    Event.id.in_([str(r[0]) for r in overdue]),
+                    Event.id.in_([r[0] for r in overdue]),
                     Event.status == EventStatus.pending,
                 )
                 .values(status=EventStatus.promoted)

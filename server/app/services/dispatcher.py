@@ -24,7 +24,7 @@ async def _process_event(event_id: str) -> None:
             await session.exec(
                 select(Event).where(Event.id == uuid.UUID(event_id))
             )
-        ).scalar_one_or_none()
+        ).first()
 
         if event is None:
             await redis.clear(event_id)
@@ -66,7 +66,7 @@ async def _process_event(event_id: str) -> None:
         )
     except Exception as exc:
         channel = None
-        error = f"{type(exc).__name__}: {exc}"
+        error = f"{type(exc).__name__}: {exc}"[:1024]
     else:
         error = None
 
@@ -83,7 +83,7 @@ async def _process_event(event_id: str) -> None:
             return
 
         attempts = event.attempts
-        if attempts >= settings.max_attempts:
+        if attempts >= settings.MAX_ATTEMPTS:
             await session.exec(
                 update(Event)
                 .where(Event.id == event.id)
@@ -109,7 +109,7 @@ async def _process_event(event_id: str) -> None:
                 event_id,
                 error,
                 attempts,
-                settings.max_attempts,
+                settings.MAX_ATTEMPTS,
                 backoff,
             )
 
@@ -119,7 +119,7 @@ def func_now():
 
 
 async def dispatch_once() -> int:
-    due_ids = await redis.claim_due(time.time(), settings.dispatch_batch_size)
+    due_ids = await redis.claim_due(time.time(), settings.DISPATCH_BATCH_SIZE)
     for event_id in due_ids:
         try:
             await _process_event(event_id)
