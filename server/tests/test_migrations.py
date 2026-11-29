@@ -96,7 +96,9 @@ def test_migrate_twice_is_harmless(database):
 
 
 def test_legacy_database_is_adopted(database):
-    # Build the database the way create_all did before Alembic, with the old notifications table.
+    # Build the database the way create_all did before Alembic, with the old
+    # notifications table and the old event types (create_all reuses the type).
+    _query(database, "CREATE TYPE eventtype AS ENUM ('step', 'checkin', 'regular')")
     _import_models()
     engine = create_engine(database.set(drivername="postgresql"))
     tables = [t for name, t in SQLModel.metadata.tables.items() if name != "notifications"]
@@ -119,6 +121,55 @@ def test_legacy_database_is_adopted(database):
     _migrate(database)
 
     _assert_matches_models(database)
-    assert _query(database, "SELECT version_num FROM alembic_version") == [("0002",)]
+    assert _query(database, "SELECT version_num FROM alembic_version") == [("0003",)]
+    assert _query(database, "SELECT type::text FROM events") == [("notification",)]
     # The row of a real user is kept; the one the foreign key can't accept is dropped.
     assert _query(database, "SELECT user_id::text, read_at FROM notifications") == [(USER_ID, None)]
+
+
+def _event(id_, kind, type_, status):
+    return (
+        f"('{id_}', '{USER_ID}', '33333333-3333-3333-3333-333333333333', '{kind}', "
+        f"'{{\"kind\": \"{kind}\"}}', now(), '{type_}', '{status}', 0)"
+    )
+
+
+def test_event_types_become_notification_and_queued_checkins_are_cancelled(database):
+    result = _run(database, "-m", "alembic", "upgrade", "0002")
+    assert result.returncode == 0, result.stderr
+    sent, pending, promoted, claimed, start = (f"{d}{d}{d}{d}{d}{d}{d}{d}-0000-0000-0000-000000000000" for d in "56789")
+    _query(database, f"""
+        INSERT INTO users VALUES ('{USER_ID}', 'old', 'old@test.dev', 'direct', NULL, current_date, current_date);
+        INSERT INTO goals (id, user_id, description, start_date, deadline, frequency, min_session_duration, status, success_rate, created_at)
+            VALUES ('22222222-2222-2222-2222-222222222222', '{USER_ID}', 'g', current_date, current_date + 30, 'daily', 30, 'active', 0, current_date);
+        INSERT INTO work_sessions (id, user_id, goal_id, scheduled_date, status, success_rate)
+            VALUES ('33333333-3333-3333-3333-333333333333', '{USER_ID}', '22222222-2222-2222-2222-222222222222', current_date, 'scheduled', 0);
+        INSERT INTO events (id, user_id, ws_id, title, payload, due_at_utc, type, status, attempts) VALUES
+            {_event(sent, 'checkin', 'checkin', 'sent')},
+            {_event(pending, 'checkin', 'checkin', 'pending')},
+            {_event(promoted, 'checkin', 'checkin', 'promoted')},
+            {_event(claimed, 'checkin', 'checkin', 'claimed')},
+            {_event(start, 'start', 'step', 'pending')};
+        INSERT INTO notifications (id, event_id, user_id, channel) VALUES (gen_random_uuid(), '{sent}', '{USER_ID}', 'sse');
+    """)
+
+    _migrate(database)
+
+    _assert_matches_models(database)
+    assert _query(database, "SELECT type::text, payload->>'kind', status::text FROM events ORDER BY id") == [
+        ("notification", "checkin", "sent"),
+        ("notification", "checkin", "cancelled"),
+        ("notification", "checkin", "cancelled"),
+        ("notification", "checkin", "cancelled"),
+        ("notification", "start", "pending"),
+    ]
+    # The check-in already delivered keeps its notification in the history.
+    assert _query(database, "SELECT event_id::text FROM notifications") == [(sent,)]
+    assert _query(database, "SELECT array_agg(enumlabel::text) FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid WHERE typname = 'eventtype'") == [(["notification"],)]
+
+    # Going back rebuilds the old types from the kind.
+    result = _run(database, "-m", "alembic", "downgrade", "0002")
+    assert result.returncode == 0, result.stderr
+    assert _query(database, "SELECT type::text FROM events ORDER BY id") == [
+        ("checkin",), ("checkin",), ("checkin",), ("checkin",), ("step",),
+    ]

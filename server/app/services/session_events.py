@@ -12,19 +12,18 @@ from app.models.work_session import WorkSession
 
 def build_session_events(work_session: WorkSession, description: str) -> list[Event]:
     """
-    One reminder before the start, one at the start, one check-in every
-    CHECKIN_INTERVAL minutes while the session runs, and one at the end.
+    One reminder before the start, one at the start and one at the end.
     Moments that are already past are skipped.
     """
     start, end = work_session.start_time, work_session.end_time
     now = utc_now()
 
-    def event(kind: str, event_type: EventType, title: str, due_at: datetime) -> Event:
+    def event(kind: str, title: str, due_at: datetime) -> Event:
         return Event(
             user_id=work_session.user_id,
             ws_id=work_session.id,
             title=title,
-            type=event_type,
+            type=EventType.notification,
             due_at_utc=due_at,
             payload={
                 "kind": kind,
@@ -37,17 +36,10 @@ def build_session_events(work_session: WorkSession, description: str) -> list[Ev
 
     lead = settings.PRE_START_REMINDER_MINUTES
     events = [
-        event("pre_start", EventType.regular, f"Starts in {lead} min: {description}", start - timedelta(minutes=lead)),
-        event("start", EventType.step, f"Time to start: {description}", start),
+        event("pre_start", f"Starts in {lead} min: {description}", start - timedelta(minutes=lead)),
+        event("start", f"Time to start: {description}", start),
+        event("end", f"Session over: {description}", end),
     ]
-
-    step = timedelta(minutes=settings.CHECKIN_INTERVAL)
-    checkin = start + step
-    while checkin < end:
-        events.append(event("checkin", EventType.checkin, f"Check-in: still on {description}?", checkin))
-        checkin += step
-
-    events.append(event("end", EventType.step, f"Session over: {description}", end))
     return [e for e in events if e.due_at_utc > now]
 
 

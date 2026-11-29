@@ -55,11 +55,9 @@ async def test_booking_creates_reminder_events(make_client):
 
     events = await _events(ws_id)
     kinds = [e.payload["kind"] for e in events]
-    # 50 min session, check-in every 20 min: pre_start, start, +20, +40, end
-    assert kinds == ["pre_start", "start", "checkin", "checkin", "end"]
-    assert [e.type for e in events] == [
-        EventType.regular, EventType.step, EventType.checkin, EventType.checkin, EventType.step
-    ]
+    # No check-ins while the session runs: before, at the start and at the end.
+    assert kinds == ["pre_start", "start", "end"]
+    assert all(e.type == EventType.notification for e in events)
     assert all(e.status == EventStatus.pending for e in events)
     assert events[1].due_at_utc - events[0].due_at_utc == timedelta(minutes=10)
     assert events[0].title == "Starts in 10 min: Read chapter 3"
@@ -81,7 +79,7 @@ async def test_booking_twice_at_once_creates_events_once(make_client):
 
     assert sorted([first.status_code, second.status_code]) == [201, 400]
     kinds = [e.payload["kind"] for e in await _events(ws_id)]
-    assert kinds == ["pre_start", "start", "checkin", "checkin", "end"]
+    assert kinds == ["pre_start", "start", "end"]
 
 
 async def test_past_moments_are_not_scheduled(make_client):
@@ -89,7 +87,7 @@ async def test_past_moments_are_not_scheduled(make_client):
     # Starts in 5 min: the 10-min warning is already past.
     _, ws_id = await _booked_session(client, start_in=timedelta(minutes=5), length=timedelta(minutes=30))
     kinds = [e.payload["kind"] for e in await _events(ws_id)]
-    assert kinds == ["start", "checkin", "end"]
+    assert kinds == ["start", "end"]
 
 
 async def test_due_event_is_delivered_listed_and_marked_read(make_client):

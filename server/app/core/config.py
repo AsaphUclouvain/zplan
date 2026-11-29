@@ -29,9 +29,6 @@ class Settings(BaseSettings):
     GOOGLE_REDIRECT_URI: str="http://localhost:8000/api/v1/auth/google/callback"
     STATE_MAX_AGE_SECONDS: int = 600
 
-    CHECKIN_JWT_SECRET: str
-    CHECKIN_INTERVAL: int = 20
-
     PROMOTE_WINDOW_SECONDS: int = 3600
     PROMOTE_INTERVAL_SECONDS: float = 5.0
 

@@ -7,7 +7,6 @@ os.environ.setdefault("SECRET_KEY", "test-secret")
 os.environ.setdefault("ALGORITHM", "HS256")
 os.environ.setdefault("GOOGLE_CLIENT_ID", "test")
 os.environ.setdefault("GOOGLE_CLIENT_SECRET", "test")
-os.environ.setdefault("CHECKIN_JWT_SECRET", "test")
 os.environ.setdefault("NOTIFICATION_WORKERS_ENABLED", "false")
 
 import uuid

@@ -17,9 +17,8 @@ class EventStatus(str, enum.Enum):
     cancelled = "cancelled"
 
 class EventType(str, enum.Enum):
-    step = "step"
-    checkin = "checkin"
-    regular = "regular"
+    # payload["kind"] says which reminder it is (pre_start, start, end).
+    notification = "notification"
 
 
 class Event(SQLModel, table=True):
@@ -40,7 +39,7 @@ class Event(SQLModel, table=True):
     )
     due_at_utc: datetime = Field(sa_type=DateTime(timezone=True))
     type: EventType = Field(
-        default=EventType.regular,
+        default=EventType.notification,
         sa_column=Column(SAEnum(EventType), nullable=False)
     )
     status: EventStatus = Field(
