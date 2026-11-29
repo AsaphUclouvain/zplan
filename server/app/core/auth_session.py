@@ -8,7 +8,7 @@ from app.core.database import get_session
 
 async def resolve_active_user(
     access_token: Optional[str] = Cookie(default=None),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session, scope="function"),
 ) -> Optional[AuthContext]:
     if not access_token:
         return None
