@@ -3,7 +3,7 @@ from uuid import UUID
 from datetime import datetime, date
 from fastapi import APIRouter, Depends, Query
 from app.api.deps import get_schedule_service
-from app.schemas.schedule import WorkSessionUpdate, DayWindow, WorkSessionBatch, UserScheduleSlot, UserScheduleSlotPublic, UserScheduleSlotBatch
+from app.schemas.schedule import WorkSessionMove, DayWindow, WorkSessionBatch, UserScheduleSlot, UserScheduleSlotPublic, UserScheduleSlotBatch
 from app.services.schedule import ScheduleService
 from app.core.security import AuthContext
 from app.core.auth_session import resolve_active_user
@@ -12,24 +12,24 @@ from app.core.time_config import from_iso_to_date
 
 router = APIRouter(prefix="/schedule")
 
-@router.post("/pending", response_model=list[WorkSessionBatch])
-async def get_day_work_sessions(
+@router.post("/backlog", response_model=list[WorkSessionBatch])
+async def get_backlog(
     data: DayWindow,
     schedule_service: ScheduleService = Depends(get_schedule_service),
     auth_context: Optional[AuthContext] = Depends(resolve_active_user)
 ) -> list[WorkSessionBatch]:
-    return await schedule_service.get_day_work_sessions(
+    return await schedule_service.get_backlog(
         data=data,
         auth_context=auth_context
     )
 
-@router.patch("/pending", status_code=204)
-async def update_day_work_session(
-    data: WorkSessionUpdate,
+@router.patch("/backlog", status_code=204)
+async def move_backlog_work_session(
+    data: WorkSessionMove,
     schedule_service: ScheduleService = Depends(get_schedule_service),
     auth_context: Optional[AuthContext] = Depends(resolve_active_user)
 ):
-    await schedule_service.update_day_work_session(
+    await schedule_service.move_backlog_work_session(
         ws_id=data.id,
         new_ws_date=data.date,
         auth_context=auth_context

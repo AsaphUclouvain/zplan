@@ -57,6 +57,6 @@ class WorkSessionBatch(BaseModel):
 class DayWindow(BaseModel):
     dates: list[date]
 
-class WorkSessionUpdate(BaseModel):
+class WorkSessionMove(BaseModel):
     id: UUID
     date: date

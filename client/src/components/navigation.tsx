@@ -21,8 +21,8 @@ const routes = [
         activeIcon: HiMiniTrophy
     },
     {
-        label: "tasks",
-        href: "/tasks",
+        label: "backlog",
+        href: "/backlog",
         icon: RiTaskLine,
         activeIcon: RiTaskFill
     },

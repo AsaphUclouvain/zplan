@@ -28,8 +28,8 @@ export const paths = {
   },
 
   schedule: {
-    pending: {
-      getHref : ()=> '/schedule/pending'
+    backlog: {
+      getHref: () => '/schedule/backlog'
     },
     slot: {
       getHref: ()=> '/schedule/slot',

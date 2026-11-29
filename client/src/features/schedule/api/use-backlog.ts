@@ -18,19 +18,19 @@ export interface WorkSessionBatch {
   work_sessions: WorkSessionPublic[];
 }
 
-/** Aligné sur le schéma backend WorkSessionUpdate (drag & drop d'un jour à l'autre). */
-export interface WorkSessionUpdate {
+/** Aligné sur le schéma backend WorkSessionMove (drag & drop d'un jour à l'autre). */
+export interface WorkSessionMove {
   id: string;
   date: string; // YYYY-MM-DD
 }
 
-/** Requête GET /work_session/days avec un body { dates }. */
-export const useWorkSessionDays = (dates: string[]) => {
+/** POST /schedule/backlog avec un body { dates } : sessions sans créneau, par jour. */
+export const useBacklog = (dates: string[]) => {
   return useQuery<WorkSessionBatch[]>({
-    queryKey: ["work-session", "days", dates],
+    queryKey: ["backlog", dates],
     queryFn: async () => {
       const { data } = await client.post<WorkSessionBatch[]>(
-        apiPaths.schedule.pending.getHref(),
+        apiPaths.schedule.backlog.getHref(),
         { dates }
       );
       return data;
@@ -39,19 +39,19 @@ export const useWorkSessionDays = (dates: string[]) => {
   });
 };
 
-/** PATCH /work_session/days pour déplacer une session vers un autre jour. */
-export const useUpdateWorkSessionDay = () => {
+/** PATCH /schedule/backlog pour déplacer une session vers un autre jour. */
+export const useMoveBacklogWorkSession = () => {
   const queryClient = useQueryClient();
-  return useMutation<unknown, Error, WorkSessionUpdate>({
-    mutationFn: async (update: WorkSessionUpdate) => {
+  return useMutation<unknown, Error, WorkSessionMove>({
+    mutationFn: async (update: WorkSessionMove) => {
       const { data } = await client.patch<unknown>(
-        apiPaths.schedule.pending.getHref(),
+        apiPaths.schedule.backlog.getHref(),
         update
       );
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["work-session", "days"] });
+      queryClient.invalidateQueries({ queryKey: ["backlog"] });
     },
   });
 };
