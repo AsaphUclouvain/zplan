@@ -30,7 +30,6 @@
     "react-icons": "^5.7.0",
     "react-intersection-observer": "^11.0.0",
     "recharts": "^3.8.0",
-    "root": "github:tanstack/react-query",
     "shadcn": "^4.16.1",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.6.0",
