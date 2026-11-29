@@ -65,6 +65,8 @@ services:
     environment:
       # Read by the browser, so it is the host address, not the service name.
       NEXT_PUBLIC_API_URL: http://localhost:8000
+      # Read by the Next.js server inside this container, so it is the service name.
+      API_INTERNAL_URL: http://server:8000
     ports:
       - "3000:3000"
     volumes:

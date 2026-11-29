@@ -3,8 +3,15 @@ import axios, { AxiosInstance, InternalAxiosRequestConfig } from "axios";
 // ─────────────────────────────────────────────────────────────
 // 1. Main client — used by the app, carries the interceptor
 // ─────────────────────────────────────────────────────────────
+// On the Next.js server (inside Docker) "localhost" is the client
+// container itself, so server-side calls use the internal address.
+const apiBase =
+  typeof window === "undefined"
+    ? (process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL)
+    : process.env.NEXT_PUBLIC_API_URL;
+
 export const client = axios.create({
-  baseURL: `${process.env.NEXT_PUBLIC_API_URL}/api/v1`,
+  baseURL: `${apiBase}/api/v1`,
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",
