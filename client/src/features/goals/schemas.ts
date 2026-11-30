@@ -1,22 +1,19 @@
 import { z } from "zod";
 
-export function hasAtLeastOneWorkDayBetween(d1: Date, d2: Date, work_days: Set<string>): boolean {
-  const start = new Date(d1);
-  const end = new Date(d2);
+/** Midnight of the same local day, as a timestamp. */
+const dayOf = (d: Date): number => new Date(d).setHours(0, 0, 0, 0);
 
-  start.setHours(0, 0, 0, 0);
-  end.setHours(0, 0, 0, 0);
+const DAY_STEP = { daily: 1, weekly: 7, monthly: 30 } as const;
 
-  if (end < start) return false;
-  const current = new Date(start);
-  current.setHours(0,0,0,0);
+export const FREQUENCIES = ["daily", "weekly", "monthly", "n_days", "irregular"] as const;
+export type Frequency = (typeof FREQUENCIES)[number];
 
-  while (current < end) {
-    if (work_days.has(current.getTime().toString()))
-      return true;
-    current.setDate(current.getDate() + 1);
+/** True when some work day d satisfies day(from) <= d < day(to). */
+export function hasAtLeastOneWorkDayBetween(from: Date, to: Date, workDays: Set<number>): boolean {
+  const end = dayOf(to);
+  for (const day = new Date(dayOf(from)); day.getTime() < end; day.setDate(day.getDate() + 1)) {
+    if (workDays.has(day.getTime())) return true;
   }
-
   return false;
 }
 
@@ -25,24 +22,88 @@ export const milestoneSchema = z.object({
   target_date: z.coerce.date({ error: "Target date is required" }),
 });
 
-export const goalAddSchema = z
-  .object({
-    description: z.string().min(1, "La description est requise"),
-    start_date: z.coerce.date({ error: "start date is required" }),
-    deadline: z.coerce.date({ error: "deadline is required" }),
-    frequency: z.enum(["daily", "weekly", "monthly", "n_days", "irregular"]),
-    frequency_value: z.number().min(1).optional(),
-    list_dates: z.array(z.coerce.date()).optional(),
-    min_session_duration: z.number().min(1),
-    milestones: z.array(milestoneSchema).optional(),
-  })
-  .refine((data)=> {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const start = new Date(data.start_date);
-    start.setHours(0, 0, 0, 0);
-    return start >= today;
-  }, {
+const goalFields = z.object({
+  description: z.string().min(1, "La description est requise"),
+  start_date: z.coerce.date({ error: "start date is required" }),
+  deadline: z.coerce.date({ error: "deadline is required" }),
+  frequency: z.enum(FREQUENCIES),
+  frequency_value: z.number().min(1).optional(),
+  list_dates: z.array(z.coerce.date()).optional(),
+  min_session_duration: z.number().min(1),
+  milestones: z.array(milestoneSchema).optional(),
+});
+
+type GoalValues = z.output<typeof goalFields>;
+
+/** Every day (as a midnight timestamp) on which the goal plans a session. */
+function workDaysOf(data: GoalValues): Set<number> {
+  const days = new Set([dayOf(data.start_date)]);
+  if (data.frequency === "irregular") {
+    data.list_dates?.forEach((d) => days.add(dayOf(d)));
+    return days;
+  }
+  const step = data.frequency === "n_days" ? data.frequency_value || 1 : DAY_STEP[data.frequency];
+  for (const d = new Date(data.start_date); d <= data.deadline; d.setDate(d.getDate() + step)) {
+    days.add(dayOf(d));
+  }
+  return days;
+}
+
+function checkListDates(data: GoalValues, ctx: z.RefinementCtx) {
+  if (data.frequency !== "irregular" || !data.list_dates) return;
+  const start = dayOf(data.start_date);
+  const end = dayOf(data.deadline);
+  data.list_dates.forEach((date, index) => {
+    const day = dayOf(date);
+    if (day < start || day > end) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Date from list dates must be between start date and deadline",
+        path: ["list_dates", index],
+      });
+    }
+  });
+}
+
+function checkMilestones(data: GoalValues, ctx: z.RefinementCtx) {
+  if (!data.milestones?.length) return;
+
+  const start = dayOf(data.start_date);
+  const end = dayOf(data.deadline);
+  const workDays = workDaysOf(data);
+
+  // The start date heads the timeline (index -1), then milestones by date.
+  const timeline = [
+    { target_date: data.start_date, index: -1 },
+    ...data.milestones.map((m, index) => ({ target_date: m.target_date, index })),
+  ].sort((a, b) => a.target_date.getTime() - b.target_date.getTime());
+
+  timeline.forEach((point, i) => {
+    const next = timeline[i + 1];
+    if (next && !hasAtLeastOneWorkDayBetween(point.target_date, next.target_date, workDays)) {
+      ctx.addIssue({
+        code: "custom",
+        message:
+          point.index === -1
+            ? "Must have at least 1 work day after the Start Date"
+            : "Must have at least 1 work day between milestones",
+        path: ["milestones", next.index, "target_date"],
+      });
+    }
+
+    const time = point.target_date.getTime();
+    if (point.index !== -1 && (time < start || time > end)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Must be between the start date and the deadline",
+        path: ["milestones", point.index, "target_date"],
+      });
+    }
+  });
+}
+
+export const goalAddSchema = goalFields
+  .refine((data) => dayOf(data.start_date) >= dayOf(new Date()), {
     message: "Start date can't be in the past",
     path: ["start_date"],
   })
@@ -50,106 +111,17 @@ export const goalAddSchema = z
     message: "Deadline must be higher or equal to start date",
     path: ["deadline"],
   })
-  .refine((data) => data.frequency === "irregular" ? (data.list_dates?.length || 0) > 0: true, {
+  .refine((data) => data.frequency !== "irregular" || (data.list_dates?.length ?? 0) > 0, {
     message: "List of dates cannot be empty for irregular frequency",
     path: ["list_dates"],
   })
-  .refine((data) => data.frequency === "n_days" ? Boolean(data.frequency_value) : true, {
-      message: "Frequency value is required for n_days frequency",
-      path: ["frequency_value"],
+  .refine((data) => data.frequency !== "n_days" || Boolean(data.frequency_value), {
+    message: "Frequency value is required for n_days frequency",
+    path: ["frequency_value"],
   })
-  .superRefine((data, ctx)=>{
-    if (!data.start_date || !data.deadline || data.frequency !== "irregular" || !data.list_dates)
-      return ;
-    const start = new Date(data.start_date);
-    const end = new Date(data.deadline);
+  .superRefine(checkListDates)
+  .superRefine(checkMilestones);
 
-    start.setHours(0, 0, 0, 0);
-    end.setHours(0, 0, 0, 0);
-
-    data.list_dates.forEach((day, index) => {
-      const day_norm = new Date(day);
-      day_norm.setHours(0, 0, 0, 0);
-      if (day_norm < start || day_norm > end) {
-        ctx.addIssue({
-          code: "custom",
-          message: "Date from list dates must be between start date and deadline",
-          path: ["list_dates", index],
-        });
-      }
-    });
-  })
-  .superRefine((data, ctx) => {
-    if (!data.start_date || !data.milestones || data.milestones.length === 0)
-      return;
-
-    const timeline = [
-      {
-        description: "Start Date",
-        target_date: data.start_date,
-        isStartDate: true,
-        originalIndex: -1,
-      },
-      ...data.milestones.map((m, index) => ({
-        ...m,
-        isStartDate: false,
-        originalIndex: index,
-      })),
-    ].sort((a, b) => a.target_date.getTime() - b.target_date.getTime());
-
-    const freq_days = {
-      "daily": 1,
-      "weekly": 7,
-      "monthly": 30,
-      "n_days": data.frequency_value || 1,
-    }
-
-    const start = new Date(data.start_date);
-    const end = new Date(data.deadline);
-
-    start.setHours(0, 0, 0, 0);
-    end.setHours(0, 0, 0, 0);
-
-    const work_days = new Set<string>();
-    work_days.add(start.getTime().toString());
-    if (data.frequency === "irregular"){
-      data.list_dates?.forEach((d)=>{
-        work_days.add(new Date(d).setHours(0,0,0,0).toString())
-      });
-    }else{
-      let current = new Date(data.start_date);
-      while (current <= data.deadline){
-        work_days.add(new Date(current).setHours(0, 0, 0, 0).toString());
-        current.setDate(current.getDate() + freq_days[data.frequency]);
-      }
-    }
-
-    for (let i = 0; i < timeline.length; i++) {
-      if (i < timeline.length - 1 && 
-          !hasAtLeastOneWorkDayBetween(
-            timeline[i].target_date,
-            timeline[i + 1].target_date,
-            work_days)) {
-        const errorMessage = timeline[i].isStartDate
-          ? "Must have at least 1 work day after the Start Date"
-          : "Must have at least 1 work day between milestones";
-
-        ctx.addIssue({
-          code: "custom",
-          message: errorMessage,
-          path: ["milestones", timeline[i + 1].originalIndex, "target_date"]
-        });
-      }
-
-      if (!timeline[i].isStartDate &&
-          (timeline[i].target_date < start ||
-           timeline[i].target_date > end)){
-        const errorMessage = "Must be betwwen the start date and the deadline";
-        ctx.addIssue({
-          code: "custom",
-          message: errorMessage,
-          path: ["milestones", timeline[i].originalIndex, "target_date"],
-        });
-      }
-    }
-  });
+export type GoalFormInput = z.input<typeof goalAddSchema>;
+export type GoalFormValues = z.output<typeof goalAddSchema>;
+export type GoalField = keyof GoalFormInput;

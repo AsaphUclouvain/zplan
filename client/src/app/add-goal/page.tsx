@@ -2,7 +2,7 @@ import { getCurrent } from "@/features/auth/queries"
 import { redirect, notFound } from "next/navigation"
 import { cookies } from "next/headers";
 import { GoalStepsSetting } from "@/features/goals/components/goal-add-steps"
-import { STEP_KEY } from "@/features/goals/constants"
+import { NUM_STEP, STEP_KEY } from "@/features/goals/constants"
 
 
 export default async function AddGoalStepsPage(
@@ -15,7 +15,7 @@ export default async function AddGoalStepsPage(
 
     const { step } = await searchParams;
     const index = parseInt(step || "0", 10);
-    if (isNaN(index) || index < 0 || index > 4) {
+    if (isNaN(index) || index < 0 || index >= NUM_STEP) {
         notFound();
     }
     const mostRecentStep = parseInt((await cookies()).get(STEP_KEY)?.value || "0", 10);
