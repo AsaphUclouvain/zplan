@@ -1,8 +1,6 @@
-import axios, { AxiosInstance, InternalAxiosRequestConfig } from "axios";
- 
-// ─────────────────────────────────────────────────────────────
-// 1. Main client — used by the app, carries the interceptor
-// ─────────────────────────────────────────────────────────────
+import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
+import { paths as apiPaths } from "@/config/api-paths";
+
 // On the Next.js server (inside Docker) "localhost" is the client
 // container itself, so server-side calls use the internal address.
 const apiBase =
@@ -10,86 +8,65 @@ const apiBase =
     ? (process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL)
     : process.env.NEXT_PUBLIC_API_URL;
 
+/** Main client used by the app. Carries the refresh interceptor below. */
 export const client = axios.create({
   baseURL: `${apiBase}/api/v1`,
   withCredentials: true,
-  headers: {
-    "Content-Type": "application/json",
-  },
+  headers: { "Content-Type": "application/json" },
 });
 
-// ─────────────────────────────────────────────────────────────
-// 2. Bare instance — used ONLY for the refresh call.
-//    No interceptors attached, so it structurally cannot
-//    recurse back into itself on a 401. This is the loop guard.
-// ─────────────────────────────────────────────────────────────
-const refreshClient: AxiosInstance = axios.create({
+// Used only for the refresh call. It has no interceptor, so a 401 from
+// /auth/refresh can never re-enter the handler: this is the loop guard.
+const refreshClient = axios.create({
   baseURL: client.defaults.baseURL,
   withCredentials: true,
 });
 
-// ─────────────────────────────────────────────────────────────
-// Queue machinery — same shape as the Bearer version, but the
-// "token" is gone. Queued requests don't need a value passed
-// back, they just need to know refresh succeeded or failed.
-// ─────────────────────────────────────────────────────────────
-let isRefreshing = false;
-let failedQueue: Array<{
-  resolve: () => void;
-  reject: (error: unknown) => void;
-}> = [];
+// A 401 from these means bad credentials, not an expired session:
+// refreshing would only replace the real error with the refresh error.
+const NO_REFRESH_URLS: readonly string[] = [
+  apiPaths.auth.login.getHref(),
+  apiPaths.auth.register.getHref(),
+  apiPaths.auth.refresh.getHref(),
+];
 
-const processQueue = (error: unknown) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve();
-    }
-  });
-  failedQueue = [];
+type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
+
+// One refresh at a time: requests that fail while it runs wait on it.
+// The token lives in an httpOnly cookie, so nothing is passed back:
+// the retry simply re-sends the fresh cookie.
+let refreshInFlight: Promise<void> | null = null;
+
+const refreshSession = () => {
+  refreshInFlight ??= refreshClient
+    .post(apiPaths.auth.refresh.getHref())
+    .then(() => undefined)
+    .finally(() => {
+      refreshInFlight = null;
+    });
+  return refreshInFlight;
+};
+
+const shouldRefresh = (error: AxiosError): error is AxiosError & { config: RetriableConfig } => {
+  const config = error.config as RetriableConfig | undefined;
+  return (
+    error.response?.status === 401 &&
+    config !== undefined &&
+    !config._retry &&
+    !NO_REFRESH_URLS.includes(config.url ?? "")
+  );
 };
 
 client.interceptors.response.use(
   (response) => response,
-  async (error) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & {
-      _retry?: boolean;
-    };
+  async (error: AxiosError) => {
+    if (!shouldRefresh(error)) throw error;
 
-    if (error.response?.status !== 401 || originalRequest._retry) {
-      return Promise.reject(error);
-    }
-
-    if (isRefreshing) {
-      // A refresh is already in flight — wait for it instead of
-      // firing a second /auth/refresh call.
-      return new Promise<void>((resolve, reject) => {
-        failedQueue.push({ resolve, reject });
-      }).then(() => client(originalRequest));
-      // no header patch needed: the browser already re-sent
-      // the fresh cookie by the time this retry fires
-    }
-
+    const originalRequest = error.config;
     originalRequest._retry = true;
-    isRefreshing = true;
 
-    try {
-      // refreshClient has zero interceptors → cannot trigger this
-      // handler again, even if /auth/refresh itself returns 401.
-      await refreshClient.post("/auth/refresh");
-
-      processQueue(null);
-      return client(originalRequest);
-    } catch (refreshError) {
-      processQueue(refreshError);
-
-      // Refresh token is dead — clear client state / redirect.
-      // window.location.href = "/login";
-
-      return Promise.reject(refreshError);
-    } finally {
-      isRefreshing = false;
-    }
-  }
+    // If the refresh fails, its error propagates to the caller.
+    await refreshSession();
+    return client(originalRequest);
+  },
 );

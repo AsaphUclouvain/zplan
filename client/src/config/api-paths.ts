@@ -5,7 +5,7 @@ export const paths = {
 
   auth: {
     me: {
-      getHref: () => 'auth/me',
+      getHref: () => '/auth/me',
     },
     register: {
       getHref:  () => '/auth/register'
@@ -15,6 +15,9 @@ export const paths = {
     },
     logout: {
       getHref: () => '/auth/logout'
+    },
+    refresh: {
+      getHref: () => '/auth/refresh'
     }
   },
 
@@ -62,4 +65,4 @@ export const paths = {
       getHref: () => '/stream'
     }
   }
-} as const;
+} as const;
