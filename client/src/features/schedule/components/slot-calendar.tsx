@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { useMemo, useRef, useState, useCallback } from "react";
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/react/timegrid";
 import interactionPlugin from "@fullcalendar/react/interaction";
@@ -33,7 +33,6 @@ import type {
 import styles from "./slot-calendar.module.css";
 import { useRollingWindow } from "../hooks/use-rolling-window";
 
-const AVAILABLE_COLOR = "rgba(31, 111, 120, 0.08)";
 const UNAVAILABLE_COLOR = "#1b1d22";
 
 

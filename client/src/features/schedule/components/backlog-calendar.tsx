@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useCallback, useRef, useEffect } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import type { WorkSessionPublic } from "../api/use-backlog";
 import { useRollingWindow } from "../hooks/use-rolling-window";
 
@@ -25,8 +25,6 @@ interface BacklogCalendarProps {
   /** Remonte les dates (YYYY-MM-DD) des jours actuellement affichés. */
   onVisibleDatesChange?: (dates: string[]) => void;
 }
-
-const DAY_MS = 86_400_000;
 
 // Hauteur d'une session en fonction de sa durée (minutes) : une base + une
 // échelle proportionnelle, pour que les sessions plus longues soient plus hautes.
@@ -76,7 +74,6 @@ export default function BacklogCalendar({
 
   // Session en cours de drag (pour le feedback visuel).
   const [draggingId, setDraggingId] = useState<string | null>(null);
-  const [dropTarget, setDropTarget] = useState<string | null>(null);
 
   const [pending, setPending] = useState(false);
   const [draft, setDraft] = useState("");
@@ -139,7 +136,6 @@ export default function BacklogCalendar({
   const handleDrop = useCallback(
     async (workSessionId: string, targetDate: string) => {
       setDraggingId(null);
-      setDropTarget(null);
       const workSession = workSessions.find((t) => t.id === workSessionId);
       if (!workSession || !onReorderWorkSessions) return;
       if (workSession.date === targetDate) return;
@@ -250,10 +246,7 @@ export default function BacklogCalendar({
                         if (selectable) handleWorkSessionClick(t.id);
                       }}
                       onDragStart={() => setDraggingId(t.id)}
-                      onDragEnd={() => {
-                        setDraggingId(null);
-                        setDropTarget(null);
-                      }}
+                      onDragEnd={() => setDraggingId(null)}
                     >
                       <span className={styles.workSessionTitle}>{t.title}</span>
                       {/* Goal sessions come from their goal's plan: only standalone ones can go. */}

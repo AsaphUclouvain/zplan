@@ -8,7 +8,7 @@ import { motion } from "motion/react";
 
 
 export const GoalListItem = () => {
-    const {data, error, status, fetchNextPage, isFetchingNextPage} = useGetListGoal({ initialPage: 1, limit: 5 });
+    const {data, error, status, fetchNextPage} = useGetListGoal({ initialPage: 1, limit: 5 });
 
     const {ref, inView} = useInView();
 

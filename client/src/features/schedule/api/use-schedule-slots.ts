@@ -1,5 +1,4 @@
 import { toast } from "sonner";
-import { useRouter } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { client } from "@/lib/rpc";
 import { paths as apiPaths } from "@/config/api-paths";
@@ -89,7 +88,6 @@ export const useMoveSlot = () => {
 
 export const useDeleteSlot = () => {
   const queryClient = useQueryClient();
-  const router = useRouter();
   return useMutation<void, Error, string>({
     mutationFn: async (id: string) => {
       await client.delete(apiPaths.schedule.slot.delete.getHref(id));
