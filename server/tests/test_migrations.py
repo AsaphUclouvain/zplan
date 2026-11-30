@@ -121,7 +121,7 @@ def test_legacy_database_is_adopted(database):
     _migrate(database)
 
     _assert_matches_models(database)
-    assert _query(database, "SELECT version_num FROM alembic_version") == [("0003",)]
+    assert _query(database, "SELECT version_num FROM alembic_version") == [("0004",)]
     assert _query(database, "SELECT type::text FROM events") == [("notification",)]
     # The row of a real user is kept; the one the foreign key can't accept is dropped.
     assert _query(database, "SELECT user_id::text, read_at FROM notifications") == [(USER_ID, None)]

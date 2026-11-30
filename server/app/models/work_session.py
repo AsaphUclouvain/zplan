@@ -15,6 +15,11 @@ class WorkSession(SQLModel, table=True):
     goal_id: Optional[uuid.UUID] = Field(default=None, foreign_key="goals.id")
     milestone_id: Optional[uuid.UUID] = Field(default=None, foreign_key="milestones.id")
     scheduled_date: date
+    # Set only on standalone sessions (no goal). A goal session takes its
+    # title and minimum duration from its goal or milestone.
+    title: Optional[str] = Field(default=None, max_length=200)
+    description: Optional[str] = Field(default=None, max_length=1000)
+    min_duration: Optional[int] = Field(default=None)
     detail: Optional[str] = Field(default=None, max_length=500)
     start_time: Optional[datetime] = Field(
         default=None,
