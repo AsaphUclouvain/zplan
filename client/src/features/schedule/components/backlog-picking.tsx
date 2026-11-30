@@ -4,12 +4,24 @@ import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { WorkSessionPublic } from "../api/use-backlog";
-import { useBacklog, useMoveBacklogWorkSession } from "../api/use-backlog";
+import { isAxiosError } from "axios";
+import { toast } from "sonner";
+import {
+  useBacklog,
+  useCreateWorkSession,
+  useDeleteWorkSession,
+  useMoveBacklogWorkSession,
+} from "../api/use-backlog";
 
 // FullCalendar touches window/DOM APIs — never render it on the server.
 const BacklogCalendar = dynamic(() => import("./backlog-calendar"), {
   ssr: false,
 });
+
+function errorDetail(error: unknown, fallback: string): string {
+  const detail = isAxiosError(error) ? error.response?.data?.detail : undefined;
+  return typeof detail === "string" ? detail : fallback;
+}
 
 function durationMinutes(start: string, end: string): number {
   return (new Date(end).getTime() - new Date(start).getTime()) / 60_000;
@@ -30,6 +42,8 @@ export function BacklogPicking() {
 
   // PATCH /schedule/backlog : déplace une session vers un autre jour.
   const moveWorkSession = useMoveBacklogWorkSession();
+  const createWorkSession = useCreateWorkSession();
+  const deleteWorkSession = useDeleteWorkSession();
 
   // État local des sessions : les mutations (add/delete/reorder) sont
   // appliquées ici de façon optimiste, par-dessus les données chargées.
@@ -77,7 +91,7 @@ export function BacklogPicking() {
       start,
       end,
       workSessionId: session.id,
-      title: session.description,
+      title: session.title,
       min_duration: String(session.min_duration),
     });
     console.log(`/schedule?${params.toString()}`);
@@ -113,20 +127,34 @@ export function BacklogPicking() {
         workSessions={sessions}
         onVisibleDatesChange={handleVisibleDatesChange}
         eligibleWorkSessionIds={eligibleWorkSessionIds}
-        onAddWorkSession={async (description: string, date: string, min_duration: number) => {
+        onAddWorkSession={async (title: string, date: string, min_duration: number) => {
           const tempId = crypto.randomUUID();
 
           // Optimistic local update — immediate visual feedback
           setSessions((prev) => [
             ...prev,
-            { id: tempId, description, date, min_duration, order: nextOrder(prev), detail: null },
+            {
+              id: tempId,
+              title,
+              description: null,
+              date,
+              min_duration,
+              standalone: true,
+              order: nextOrder(prev),
+              detail: null,
+            },
           ]);
 
           try {
-            // TODO: api.post("/work_session", { description, date, min_duration })
-          } catch {
+            const created = await createWorkSession.mutateAsync({ title, date, min_duration });
+            // Swap the temporary id for the real one so it can be booked or deleted.
+            setSessions((prev) =>
+              prev.map((s) => (s.id === tempId ? { ...created, order: s.order } : s))
+            );
+          } catch (error) {
             // Rollback on failure
             setSessions((prev) => prev.filter((s) => s.id !== tempId));
+            toast.error(errorDetail(error, "Could not add the session"));
           }
         }}
         onDeleteWorkSession={async (id) => {
@@ -137,14 +165,15 @@ export function BacklogPicking() {
           setSessions((prev) => prev.filter((s) => s.id !== id));
 
           try {
-            // TODO: api.delete(`/work_session/${id}`)
-          } catch {
+            await deleteWorkSession.mutateAsync(id);
+          } catch (error) {
             // Rollback on failure
             if (removed) {
               setSessions((prev) =>
                 [...prev, removed].sort((a, b) => a.order - b.order)
               );
             }
+            toast.error(errorDetail(error, "Could not delete the session"));
           }
         }}
         onReorderWorkSessions={async (updates) => {

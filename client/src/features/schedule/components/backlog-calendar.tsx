@@ -255,18 +255,21 @@ export default function BacklogCalendar({
                         setDropTarget(null);
                       }}
                     >
-                      <span className={styles.workSessionTitle}>{t.description}</span>
-                      <span
-                        className={styles.workSessionRemove}
-                        data-work-session-remove
-                        aria-hidden
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (selectable) handleDelete(t.id);
-                        }}
-                      >
-                        ×
-                      </span>
+                      <span className={styles.workSessionTitle}>{t.title}</span>
+                      {/* Goal sessions come from their goal's plan: only standalone ones can go. */}
+                      {t.standalone && (
+                        <span
+                          className={styles.workSessionRemove}
+                          data-work-session-remove
+                          aria-hidden
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (selectable) handleDelete(t.id);
+                          }}
+                        >
+                          ×
+                        </span>
+                      )}
                     </div>
                   );
                 })}

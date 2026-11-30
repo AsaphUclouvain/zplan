@@ -10,7 +10,8 @@ export interface UserScheduleSlotPublic {
   day: string; // YYYY-MM-DD
   start_time: string; // ISO datetime
   end_time: string; // ISO datetime
-  description: string;
+  title: string;
+  description: string | null;
   detail: string | null;
 }
 
@@ -56,6 +57,31 @@ export const useCreateSlot = () => {
       return data;
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["schedule", "slots"] });
+    },
+  });
+};
+
+/** Aligné sur le schéma backend UserScheduleSlotMove (déplacer ou redimensionner). */
+export interface UserScheduleSlotMove {
+  id: string;
+  day: string; // YYYY-MM-DD
+  start_time: string; // ISO datetime
+  end_time: string; // ISO datetime
+}
+
+/** PATCH /schedule/slot pour déplacer ou redimensionner un slot planifié. */
+export const useMoveSlot = () => {
+  const queryClient = useQueryClient();
+  return useMutation<UserScheduleSlotPublic, Error, UserScheduleSlotMove>({
+    mutationFn: async (move: UserScheduleSlotMove) => {
+      const { data } = await client.patch<UserScheduleSlotPublic>(
+        apiPaths.schedule.slot.getHref(),
+        move
+      );
+      return data;
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["schedule", "slots"] });
     },
   });

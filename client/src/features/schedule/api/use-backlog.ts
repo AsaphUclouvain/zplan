@@ -6,8 +6,11 @@ import { paths as apiPaths } from "@/config/api-paths";
 export interface WorkSessionPublic {
   id: string;
   date: string; // YYYY-MM-DD
-  description: string;
+  title: string;
+  description: string | null;
   min_duration: number;
+  /** Session ajoutée depuis le backlog, sans objectif : elle seule peut être supprimée. */
+  standalone: boolean;
   order: number;
   detail: string | null;
 }
@@ -24,6 +27,14 @@ export interface WorkSessionMove {
   date: string; // YYYY-MM-DD
 }
 
+/** Aligné sur le schéma backend WorkSessionCreate (session autonome, sans objectif). */
+export interface WorkSessionCreate {
+  title: string;
+  description?: string | null;
+  date: string; // YYYY-MM-DD
+  min_duration: number;
+}
+
 /** POST /schedule/backlog avec un body { dates } : sessions sans créneau, par jour. */
 export const useBacklog = (dates: string[]) => {
   return useQuery<WorkSessionBatch[]>({
@@ -36,6 +47,36 @@ export const useBacklog = (dates: string[]) => {
       return data;
     },
     enabled: dates.length > 0,
+  });
+};
+
+/** POST /schedule/backlog/work_session : ajoute une session autonome au backlog. */
+export const useCreateWorkSession = () => {
+  const queryClient = useQueryClient();
+  return useMutation<WorkSessionPublic, Error, WorkSessionCreate>({
+    mutationFn: async (body: WorkSessionCreate) => {
+      const { data } = await client.post<WorkSessionPublic>(
+        apiPaths.schedule.backlog.workSession.getHref(),
+        body
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["backlog"] });
+    },
+  });
+};
+
+/** DELETE /schedule/backlog/delete/{id} : supprime une session autonome du backlog. */
+export const useDeleteWorkSession = () => {
+  const queryClient = useQueryClient();
+  return useMutation<void, Error, string>({
+    mutationFn: async (id: string) => {
+      await client.delete(apiPaths.schedule.backlog.delete.getHref(id));
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["backlog"] });
+    },
   });
 };
 

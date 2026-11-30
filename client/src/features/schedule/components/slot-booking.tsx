@@ -6,8 +6,11 @@ import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Slot } from "@/lib/types";
+import { isAxiosError } from "axios";
+import { toast } from "sonner";
 import {
   useDeleteSlot,
+  useMoveSlot,
   useScheduleSlots,
   useCreateSlot,
   type UserScheduleSlotPublic,
@@ -30,7 +33,8 @@ function toSlot(s: UserScheduleSlotPublic): Slot {
     id: s.id,
     start: s.start_time,
     end: s.end_time,
-    description: s.description,
+    // The calendar labels a slot with its session title.
+    description: s.title,
     detail: s.detail,
   };
 }
@@ -77,6 +81,7 @@ export function SlotBooking() {
   }, [searchParams]); // drop createSlot from deps — mutate is stable enough to call imperatively, and including the mutation object is what's driving the loop
 
   const deleteSlot = useDeleteSlot();
+  const moveSlot = useMoveSlot();
 
   return (
     <main style={{ width: "100%", margin: "2rem auto", padding: "0 1rem" }}>
@@ -98,11 +103,22 @@ export function SlotBooking() {
           router.push(`/backlog?${params.toString()}`);
         }}
         onDeleteSlot={async (id) => {
-          // TODO: replace with `await api.delete("/schedule/slot", { id })`
           await deleteSlot.mutateAsync(id);
         }}
-        onUpdateSlot={({ id, start, end }) => {
-          // TODO: replace with `await api.patch("/schedule/slot", { id, ... })`
+        onUpdateSlot={async ({ id, start, end }) => {
+          try {
+            await moveSlot.mutateAsync({
+              id,
+              day: toDateKey(new Date(start)),
+              start_time: start,
+              end_time: end,
+            });
+          } catch (error) {
+            const detail = isAxiosError(error) ? error.response?.data?.detail : undefined;
+            toast.error(typeof detail === "string" ? detail : "Could not move the slot");
+            // Rethrow so the calendar puts the slot back where it was.
+            throw error;
+          }
         }}
       />
     </main>

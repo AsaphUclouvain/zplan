@@ -29,7 +29,13 @@ export const paths = {
 
   schedule: {
     backlog: {
-      getHref: () => '/schedule/backlog'
+      getHref: () => '/schedule/backlog',
+      workSession: {
+        getHref: () => '/schedule/backlog/work_session'
+      },
+      delete: {
+        getHref: (id: string) => `/schedule/backlog/delete/${id}`
+      }
     },
     slot: {
       getHref: ()=> '/schedule/slot',
@@ -56,4 +62,4 @@ export const paths = {
       getHref: () => '/stream'
     }
   }
-} as const;
+} as const;
