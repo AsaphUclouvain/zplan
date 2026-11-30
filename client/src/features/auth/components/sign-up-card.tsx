@@ -41,12 +41,7 @@ export function SignUpCard() {
       })
 
     const onSubmit = (values: z.infer<typeof registerSchema>) => {
-          mutate(
-            {
-              data: values,
-              config: {withCredentials: true }
-            }
-        );
+          mutate(values);
     }
   
   return (

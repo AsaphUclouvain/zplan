@@ -1,0 +1,21 @@
+import type { z } from "zod";
+import type { loginSchema, registerSchema } from "./schemas";
+
+/** Backend schema UserPublic. */
+export interface CurrentUser {
+  id: string;
+  name: string;
+  email: string;
+}
+
+/** Backend schema AuthResponse (login, register, refresh). */
+export interface AuthResponse {
+  access_token: string;
+  redirect_url: string | null;
+  user: CurrentUser;
+}
+
+export type LoginData = z.infer<typeof loginSchema>;
+export type RegisterData = z.infer<typeof registerSchema>;
+
+export const currentUserKey = ["current"] as const;

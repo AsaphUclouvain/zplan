@@ -1,30 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { paths as apiPaths } from "@/config/api-paths";
 import { client } from "@/lib/rpc";
+import { currentUserKey, type CurrentUser } from "../types";
 
-interface ResponseType {
-    id: string;
-    name: string;
-    email: string;
-}
-
+/** GET /auth/me. Resolves to null when nobody is signed in. */
 export const useCurrent = () => {
-  const query = useQuery({
-    queryKey: ["current"],
+  return useQuery<CurrentUser | null>({
+    queryKey: currentUserKey,
     queryFn: async () => {
-        try {
-            const { data: responseData } = await client.get<ResponseType>(
-                apiPaths.auth.me.getHref(),
-                {
-                    withCredentials: true,
-                }
-            );
-            return responseData;
-        }catch(error){
-            return null;
-        }
+      try {
+        const { data } = await client.get<CurrentUser>(apiPaths.auth.me.getHref());
+        return data;
+      } catch {
+        return null;
+      }
     },
   });
-
-  return query;
 };
