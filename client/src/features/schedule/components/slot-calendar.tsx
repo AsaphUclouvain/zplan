@@ -13,6 +13,7 @@ import type {
   EventClickInfo,
   EventChangeInfo,
   DateSelectInfo,
+  DateClickInfo,
   EventDisplayInfo,
   EventSourceInput,
   SlotHeaderInfo,
@@ -35,6 +36,10 @@ import styles from "./slot-calendar.module.css";
 import { useRollingWindow } from "../hooks/use-rolling-window";
 
 const UNAVAILABLE_COLOR = "#1b1d22";
+/** A tap books the same length a mouse click does: one snap step. */
+const TAP_SLOT_MS = 15 * 60 * 1000;
+/** Press this long on a phone to drag out a longer range or move a slot. */
+const TOUCH_HOLD_MS = 350;
 
 /** Last day an event covers: an end at midnight belongs to the day before. */
 function lastDayOf(start: Date, end: Date): string {
@@ -78,6 +83,10 @@ export default function SlotCalendar({
   const { now, startOfToday, visibleDays } = useRollingWindow();
   // The window of the slot being dragged: other days are dimmed meanwhile.
   const [dragWindow, setDragWindow] = useState<{ start: string; end: string | null } | null>(null);
+  // FullCalendar selects on touch only after a long press, so a quick finger
+  // tap gives just a dateClick. We remember how the last press started.
+  const lastPointerType = useRef<string>("mouse");
+  const lastSelectAt = useRef(0);
 
   const eventSources: EventSourceInput[] = useMemo(
     () => [
@@ -143,16 +152,41 @@ export default function SlotCalendar({
     [slots, reservedSlots, unavailableRanges, startOfToday, now]
   );
 
-  async function handleSelect(info: DateSelectInfo) {
-    const api = calendarRef.current?.getApi();
-    api?.unselect();
+  async function createSlot(start: string, end: string) {
     if (locked || !onCreateSlot) return;
     setPending(true);
     try {
-      await onCreateSlot({ start: info.startStr, end: info.endStr });
+      await onCreateSlot({ start, end });
     } finally {
       setPending(false);
     }
+  }
+
+  async function handleSelect(info: DateSelectInfo) {
+    lastSelectAt.current = Date.now();
+    calendarRef.current?.getApi()?.unselect();
+    await createSlot(info.startStr, info.endStr);
+  }
+
+  /** True when [start, end) overlaps one of my slots or someone's booking. */
+  function overlapsBooked(start: Date, end: Date) {
+    return [...slots, ...reservedSlots].some(
+      (s) => new Date(s.start) < end && new Date(s.end) > start
+    );
+  }
+
+  // A finger tap on an empty time books it like a mouse click does.
+  async function handleDateClick(info: DateClickInfo) {
+    if (lastPointerType.current !== "touch" && lastPointerType.current !== "pen") return;
+    // A long press already selected this time.
+    if (Date.now() - lastSelectAt.current < 1000) return;
+    if (info.allDay) return;
+    const start = info.date;
+    const end = new Date(start.getTime() + TAP_SLOT_MS);
+    if (start < now || overlapsBooked(start, end)) return;
+    const api = calendarRef.current?.getApi();
+    const iso = (d: Date) => (api ? api.formatIso(d) : d.toISOString());
+    await createSlot(iso(start), iso(end));
   }
 
   async function handleEventChange(info: EventChangeInfo) {
@@ -236,12 +270,17 @@ export default function SlotCalendar({
         <span className={styles.toolbarHint}>
           {dragWindow
             ? `This session can move within ${windowLabel(dragWindow.start, dragWindow.end)}`
-            : "Select an empty time to book a session. Drag a slot to move it inside its window."}
+            : "Tap or select an empty time to book a session. Drag a slot to move it inside its window (on a phone, press and hold first)."}
         </span>
         {locked && <span className={styles.savingTag}>saving…</span>}
       </div>
 
-      <div className={styles.calendarShell}>
+      <div
+        className={styles.calendarShell}
+        onPointerDownCapture={(e) => {
+          lastPointerType.current = e.pointerType;
+        }}
+      >
         <FullCalendar
           ref={calendarRef}
           plugins={[themePlugin, timeGridPlugin, interactionPlugin]}
@@ -276,6 +315,8 @@ export default function SlotCalendar({
           }
           selectable={!locked}
           selectMirror
+          selectLongPressDelay={TOUCH_HOLD_MS}
+          eventLongPressDelay={TOUCH_HOLD_MS}
           selectAllow={(span: DateSpanApi) => span.start >= now}
           editable={!locked}
           // A booked slot moves only inside its window, earlier or later.
@@ -298,6 +339,7 @@ export default function SlotCalendar({
           eventSources={eventSources}
           datesSet={handleDatesSet}
           select={handleSelect}
+          dateClick={handleDateClick}
           eventChange={handleEventChange}
           eventClick={handleEventClick}
           eventContent={renderEvent}
