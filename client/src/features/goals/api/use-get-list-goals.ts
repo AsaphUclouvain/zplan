@@ -3,6 +3,7 @@ import { paths as apiPaths } from "@/config/api-paths"
 import { useInfiniteQuery } from "@tanstack/react-query"
 
 interface GoalItemType {
+    goal_description?: string | null;
     id: string;
     description: string;
     start_date: string;

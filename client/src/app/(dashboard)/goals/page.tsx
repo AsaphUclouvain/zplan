@@ -10,7 +10,7 @@ const GoalPage = async () => {
     if (!user) redirect("/sign-in");
 
     return (
-        <div>
+        <div className="flex flex-col gap-4">
             <GoalAddButton/>
             <GoalListItem/>
         </div>

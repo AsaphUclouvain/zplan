@@ -13,6 +13,11 @@ export interface WorkSessionPublic {
   standalone: boolean;
   order: number;
   detail: string | null;
+  goal_id?: string | null;
+  /** Days its slot may be booked on (window_end null: no end). The backlog
+   *  itself is free: a session can sit outside its window there. */
+  window_start?: string | null;
+  window_end?: string | null;
 }
 
 /** Aligné sur le schéma backend WorkSessionBatch. */
@@ -25,6 +30,8 @@ export interface WorkSessionBatch {
 export interface WorkSessionMove {
   id: string;
   date: string; // YYYY-MM-DD
+  /** Place among the day's pending sessions; omitted puts it last. */
+  order?: number;
 }
 
 /** Aligné sur le schéma backend WorkSessionCreate (session autonome, sans objectif). */

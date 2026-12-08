@@ -17,14 +17,14 @@ export const GoalListItem = () => {
             fetchNextPage();   
     }, [fetchNextPage, inView])
 
+    const empty = status === 'success' && data.pages.every((page) => page.data.length === 0);
+
     return status === 'pending' ? (
-        <div>
-            Loading...
-        </div>
+        <p className="text-sm text-muted-foreground">Loading…</p>
     ) : status === 'error' ? (
-        <div>
-            {error?.message}
-        </div>
+        <p className="text-sm text-destructive">{error?.message}</p>
+    ) : empty ? (
+        <p className="text-sm text-muted-foreground">No goal yet. Create one above: its sessions land in your backlog.</p>
     ) : (
         <div className="flex flex-col gap-2">
         {data.pages.map((page) => {
@@ -34,7 +34,7 @@ export const GoalListItem = () => {
                 return (
                     <motion.div
                         key={item.id}
-                        className="rounded-md bg-grayscale-700 p-4"
+                        
                         initial={{ opacity: 0, y: 20 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true, margin: "-50px" }}

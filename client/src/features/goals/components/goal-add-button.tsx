@@ -18,7 +18,8 @@ export function GoalAddButton() {
             role="button"
             onClick={()=>router.push("/add-goal?step=0")}
             tabIndex={0}
-            className="group cursor-pointer border-2 border-none border-muted-foreground/20  transition-all"
+            onKeyDown={(e) => e.key === "Enter" && router.push("/add-goal?step=0")}
+            className="group w-full cursor-pointer rounded-xl border border-dashed border-primary/30 bg-white transition-all hover:border-primary/60 hover:bg-primary/5"
         >
         <ItemMedia>
             <div className="flex size-11 items-center justify-center bg-transparent rounded-full bg-primary/10 text-primary transition-transform group-hover:scale-105">

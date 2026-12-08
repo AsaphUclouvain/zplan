@@ -30,10 +30,17 @@ import type {
   UpdateSlotInput,
 } from "@/lib/types";
 
+import { inWindow, toDateKey, windowLabel } from "@/lib/dates";
 import styles from "./slot-calendar.module.css";
 import { useRollingWindow } from "../hooks/use-rolling-window";
 
 const UNAVAILABLE_COLOR = "#1b1d22";
+
+/** Last day an event covers: an end at midnight belongs to the day before. */
+function lastDayOf(start: Date, end: Date): string {
+  const last = new Date(end.getTime() - 1);
+  return toDateKey(last < start ? start : last);
+}
 
 
 interface SlotCalendarProps {
@@ -69,6 +76,8 @@ export default function SlotCalendar({
   const [pending, setPending] = useState(false);
   const locked = busy || pending;
   const { now, startOfToday, visibleDays } = useRollingWindow();
+  // The window of the slot being dragged: other days are dimmed meanwhile.
+  const [dragWindow, setDragWindow] = useState<{ start: string; end: string | null } | null>(null);
 
   const eventSources: EventSourceInput[] = useMemo(
     () => [
@@ -99,16 +108,20 @@ export default function SlotCalendar({
       },
       {
         id: "mine",
-        editable: true,
         color: "transparent",
         events: slots.map((s) => ({
           id: s.id,
           start: s.start,
           end: s.end,
+          // A confirmed or started session stays where it is.
+          editable: !s.confirmed && new Date(s.start) > now,
           extendedProps: {
             kind: "mine",
             description: s.description,
-            detail: s.detail
+            detail: s.detail,
+            windowStart: s.windowStart ?? null,
+            windowEnd: s.windowEnd ?? null,
+            confirmed: Boolean(s.confirmed),
           },
         })),
       },
@@ -164,7 +177,7 @@ export default function SlotCalendar({
   async function handleEventClick(info: EventClickInfo) {
     const target = info.jsEvent.target as HTMLElement;
     if (!target.closest("[data-slot-remove]")) return;
-    if (info.event.extendedProps.kind !== "mine" || !onDeleteSlot || locked) return;
+    if (info.event.extendedProps.kind !== "mine" || info.event.extendedProps.confirmed || !onDeleteSlot || locked) return;
     setPending(true);
     try {
       await onDeleteSlot(info.event.id);
@@ -174,16 +187,17 @@ export default function SlotCalendar({
   }
 
   function renderEvent(arg: EventDisplayInfo) {
-    const { kind, description: evDescription, detail: evDetail } = arg.event
+    const { kind, description: evDescription, detail: evDetail, confirmed } = arg.event
       .extendedProps as {
       kind: "mine" | "reserved";
       description: string;
       detail: string | null;
+      confirmed?: boolean;
     };
     const isMine = kind === "mine";
 
     return (
-      <div className={`${styles.stub} ${isMine ? styles.stubMine : styles.stubReserved}`}>
+      <div className={`${styles.stub} ${isMine ? styles.stubMine : styles.stubReserved} ${confirmed ? styles.stubDone : ""}`}>
         <span className={styles.stubTime}>{arg.timeText}</span>
         {evDescription && (
           <span className={styles.stubDescription}>{evDescription}</span>
@@ -193,7 +207,7 @@ export default function SlotCalendar({
             {evDetail}
           </span>
         )}
-        {isMine && (
+        {isMine && !confirmed && (
           <span className={styles.stubRemove} data-slot-remove aria-hidden>
             ×
           </span>
@@ -219,6 +233,11 @@ export default function SlotCalendar({
   return (
     <div className={styles.wrap}>
       <div className={styles.toolbar}>
+        <span className={styles.toolbarHint}>
+          {dragWindow
+            ? `This session can move within ${windowLabel(dragWindow.start, dragWindow.end)}`
+            : "Select an empty time to book a session. Drag a slot to move it inside its window."}
+        </span>
         {locked && <span className={styles.savingTag}>saving…</span>}
       </div>
 
@@ -244,7 +263,13 @@ export default function SlotCalendar({
           slotHeaderContent={(d: SlotHeaderInfo) =>
             d.date.toLocaleString("en-US", { hour: "numeric", hour12: true })
           }
-          dayLaneClass={(info: DayLaneInfo) => (info.isPast ? styles.dayPast : "")}
+          dayLaneClass={(info: DayLaneInfo) =>
+            info.isPast
+              ? styles.dayPast
+              : dragWindow && !inWindow(toDateKey(info.date), dragWindow.start, dragWindow.end)
+                ? styles.dayOutOfWindow
+                : ""
+          }
           dayHeaderClass={(info: DayHeaderInfo) => (info.isPast ? styles.dayHeaderPast : "")}
           dayHeaderContent={(d: DayHeaderInfo) =>
             d.date.toLocaleDateString("en-US", { weekday: "short", day: "numeric" })
@@ -253,6 +278,21 @@ export default function SlotCalendar({
           selectMirror
           selectAllow={(span: DateSpanApi) => span.start >= now}
           editable={!locked}
+          // A booked slot moves only inside its window, earlier or later.
+          eventAllow={(span: DateSpanApi, event) => {
+            if (!event || event.extendedProps.kind !== "mine") return false;
+            if (span.start < now) return false;
+            const { windowStart, windowEnd } = event.extendedProps as { windowStart: string | null; windowEnd: string | null };
+            return (
+              inWindow(toDateKey(span.start), windowStart, windowEnd) &&
+              inWindow(lastDayOf(span.start, span.end), windowStart, windowEnd)
+            );
+          }}
+          eventDragStart={(info) => {
+            const { windowStart, windowEnd } = info.event.extendedProps as { windowStart: string | null; windowEnd: string | null };
+            setDragWindow(windowStart ? { start: windowStart, end: windowEnd } : null);
+          }}
+          eventDragStop={() => setDragWindow(null)}
           eventOverlap={(stillEvent) => stillEvent.source?.id === "unavailable"}
           selectOverlap={(event) => event.source?.id === "unavailable"}
           eventSources={eventSources}

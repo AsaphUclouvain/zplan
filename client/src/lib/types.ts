@@ -5,6 +5,13 @@ export interface Slot {
   end: string; // ISO datetime
   description: string;
   detail: string | null;
+  /** Days the slot may move to (YYYY-MM-DD); windowEnd null: no end. */
+  windowStart?: string | null;
+  windowEnd?: string | null;
+  /** Confirmed: shown, no longer moved. */
+  confirmed?: boolean;
+  /** A standalone task (its page opens from the slot). */
+  standalone?: boolean;
 }
 
 /** A slot booked by someone else — shown, never editable. */

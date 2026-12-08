@@ -1,85 +1,77 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useMemo, useCallback, useEffect } from "react";
 import type { WorkSessionPublic } from "../api/use-backlog";
 import { useRollingWindow } from "../hooks/use-rolling-window";
+import { addDays, inWindow, toDateKey } from "@/lib/dates";
+import { paths } from "@/config/local-paths";
 
 import styles from "./backlog-calendar.module.css";
 
-interface ReorderUpdate {
+/** A session dropped on a day at a place among that day's sessions. */
+export interface BacklogDrop {
   id: string;
-  order: number;
   date: string;
+  order: number;
 }
 
 interface BacklogCalendarProps {
   workSessions: WorkSessionPublic[];
-  onAddWorkSession?: (title: string, date: string, min_duration: number) => void | Promise<void>;
   onDeleteWorkSession?: (id: string) => void | Promise<void>;
-  onReorderWorkSessions?: (updates: ReorderUpdate[]) => void | Promise<void>;
+  onMoveWorkSession?: (drop: BacklogDrop) => void | Promise<void>;
   onPickWorkSession?: (id: string) => void;
+  /** While picking a session for a slot: the slot's day, to show which sessions may go there. */
+  pickingDay?: string;
   busy?: boolean;
-  /** Si fourni, seules les sessions dont l'id figure dans cet ensemble peuvent
-   *  être sélectionnées (clic). Les autres sont affichées en grisé. */
+  /** Only these sessions can be picked; the others are greyed out. */
   eligibleWorkSessionIds?: Set<string>;
-  /** Remonte les dates (YYYY-MM-DD) des jours actuellement affichés. */
+  /** The days (YYYY-MM-DD) on screen, for the parent to load. */
   onVisibleDatesChange?: (dates: string[]) => void;
 }
 
-// Hauteur d'une session en fonction de sa durée (minutes) : une base + une
-// échelle proportionnelle, pour que les sessions plus longues soient plus hautes.
-const WORK_SESSION_BASE_HEIGHT = 36;
-const WORK_SESSION_HEIGHT_PER_MINUTE = 0.4;
+// Taller cards for longer sessions.
+const WORK_SESSION_BASE_HEIGHT = 40;
+const WORK_SESSION_HEIGHT_PER_MINUTE = 0.3;
 
 function workSessionHeight(minDuration: number): number {
-  return Math.max(WORK_SESSION_BASE_HEIGHT, WORK_SESSION_BASE_HEIGHT + minDuration * WORK_SESSION_HEIGHT_PER_MINUTE);
+  return WORK_SESSION_BASE_HEIGHT + Math.min(minDuration, 240) * WORK_SESSION_HEIGHT_PER_MINUTE;
 }
 
-function toDateKey(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+function formatDayHeader(d: Date): { weekday: string; day: string } {
+  return {
+    weekday: d.toLocaleDateString("en-US", { weekday: "short" }),
+    day: d.toLocaleDateString("en-US", { day: "numeric", month: "short" }),
+  };
 }
 
-function addDays(d: Date, n: number): Date {
-  const copy = new Date(d);
-  copy.setDate(copy.getDate() + n);
-  return copy;
+function durationLabel(min: number): string {
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60}` : ""}`;
 }
 
-function isPastDay(dayKey: string, startOfTodayKey: string): boolean {
-  return dayKey < startOfTodayKey;
-}
-
-function formatDayHeader(d: Date): string {
-  return d.toLocaleDateString("en-US", { weekday: "short", day: "numeric" });
-}
-
+/**
+ * The backlog: pending sessions per day. Drag a card to any day from today
+ * on, before or after any other card: the backlog has no window. The window
+ * only applies when the session is booked on the calendar.
+ */
 export default function BacklogCalendar({
   workSessions,
-  onAddWorkSession,
   onDeleteWorkSession,
-  onReorderWorkSessions,
+  onMoveWorkSession,
   onPickWorkSession,
+  pickingDay,
   busy = false,
   eligibleWorkSessionIds,
   onVisibleDatesChange,
 }: BacklogCalendarProps) {
   const { startOfToday, visibleDays } = useRollingWindow();
-
-  // Date de référence de la fenêtre affichée (offset de navigation en jours).
   const [windowOffset, setWindowOffset] = useState(0);
-  const locked = busy;
-
-  // Session en cours de drag (pour le feedback visuel).
   const [draggingId, setDraggingId] = useState<string | null>(null);
-
+  // Where the dragged card would land: the day and the index in it.
+  const [dropTarget, setDropTarget] = useState<{ date: string; index: number } | null>(null);
   const [pending, setPending] = useState(false);
-  const [draft, setDraft] = useState("");
-  const isBusy = locked || pending;
+  const isBusy = busy || pending;
 
-  // Jours visibles dans la fenêtre, à partir d'aujourd'hui + offset.
   const days = useMemo(() => {
     const base = addDays(startOfToday, windowOffset);
     return Array.from({ length: visibleDays }, (_, i) => addDays(base, i));
@@ -92,34 +84,15 @@ export default function BacklogCalendar({
       arr.push(t);
       map.set(t.date, arr);
     }
-    for (const arr of map.values()) {
-      arr.sort((a, b) => a.order - b.order);
-    }
+    for (const arr of map.values()) arr.sort((a, b) => a.order - b.order);
     return map;
   }, [workSessions]);
 
   const startOfTodayKey = useMemo(() => toDateKey(startOfToday), [startOfToday]);
 
-  // Remonte les dates affichées au parent (pour charger les sessions depuis l'API).
   useEffect(() => {
     onVisibleDatesChange?.(days.map(toDateKey));
   }, [days, onVisibleDatesChange]);
-
-  const handleAdd = async () => {
-    const title = draft.trim();
-    if (!title || !onAddWorkSession || isBusy) return;
-    setPending(true);
-    try {
-      await onAddWorkSession(title, startOfTodayKey, 120);
-      setDraft("");
-    } finally {
-      setPending(false);
-    }
-  };
-
-  const handleWorkSessionClick = (id: string) => {
-    onPickWorkSession?.(id);
-  };
 
   const handleDelete = async (id: string) => {
     if (!onDeleteWorkSession || isBusy) return;
@@ -131,141 +104,160 @@ export default function BacklogCalendar({
     }
   };
 
-  // Drop d'une session sur un jour : déplace la session, recalcule l'ordre des
-  // sessions du jour d'arrivée (et du jour de départ si différent).
+  const endDrag = () => {
+    setDraggingId(null);
+    setDropTarget(null);
+  };
+
   const handleDrop = useCallback(
-    async (workSessionId: string, targetDate: string) => {
-      setDraggingId(null);
-      const workSession = workSessions.find((t) => t.id === workSessionId);
-      if (!workSession || !onReorderWorkSessions) return;
-      if (workSession.date === targetDate) return;
-
-      const sourceWorkSessions = workSessions.filter((t) => t.date === workSession.date && t.id !== workSessionId);
-      const targetWorkSessions = workSessions.filter((t) => t.date === targetDate && t.id !== workSessionId);
-
-      const updates: ReorderUpdate[] = [
-        // La session déposée prend la dernière position du jour cible.
-        { id: workSessionId, order: targetWorkSessions.length, date: targetDate },
-      ];
-      targetWorkSessions.forEach((t, i) => {
-        updates.push({ id: t.id, order: i, date: t.date });
-      });
-      sourceWorkSessions.forEach((t, i) => {
-        updates.push({ id: t.id, order: i, date: t.date });
-      });
-
+    async (date: string, index: number) => {
+      const id = draggingId;
+      endDrag();
+      const session = workSessions.find((t) => t.id === id);
+      if (!session || !onMoveWorkSession) return;
+      // Index among the day's other sessions (the dragged one taken out).
+      const others = (workSessionsByDay.get(date) ?? []).filter((t) => t.id !== session.id);
+      const fromIndex = (workSessionsByDay.get(date) ?? []).findIndex((t) => t.id === session.id);
+      const order = fromIndex !== -1 && fromIndex < index ? index - 1 : index;
+      const clamped = Math.max(0, Math.min(order, others.length));
+      if (session.date === date && fromIndex === clamped) return;
       setPending(true);
       try {
-        await onReorderWorkSessions(updates);
+        await onMoveWorkSession({ id: session.id, date, order: clamped });
       } catch {
-        // Laisser la liste telle quelle ; le parent peut annuler.
+        // The parent rolls back and says why.
       } finally {
         setPending(false);
       }
     },
-    [workSessions, onReorderWorkSessions]
+    [draggingId, workSessions, workSessionsByDay, onMoveWorkSession]
   );
 
   return (
     <div className={styles.wrap}>
       <div className={styles.toolbar}>
-        <input
-          className={styles.input}
-          placeholder="New work session…"
-          value={draft}
-          disabled={isBusy}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") handleAdd();
-          }}
-        />
-        <button className={styles.addBtn} disabled={isBusy || !draft.trim()} onClick={handleAdd}>
-          Add
-        </button>
-      </div>
-
-      <div className={styles.calNav}>
-        <button
-          type="button"
-          className={styles.navBtn}
-          onClick={() => setWindowOffset((o) => o - visibleDays)}
-          disabled={isBusy}
-        >
-          ‹
-        </button>
-        <button
-          type="button"
-          className={styles.navBtn}
-          onClick={() => setWindowOffset(0)}
-          disabled={isBusy || windowOffset === 0}
-        >
-          Today
-        </button>
-        <button
-          type="button"
-          className={styles.navBtn}
-          onClick={() => setWindowOffset((o) => o + visibleDays)}
-          disabled={isBusy}
-        >
-          ›
-        </button>
+        <div className={styles.calNav}>
+          <button type="button" className={styles.navBtn} onClick={() => setWindowOffset((o) => Math.max(0, o - visibleDays))} disabled={isBusy || windowOffset === 0} aria-label="Earlier days">
+            ‹
+          </button>
+          <button type="button" className={styles.navBtn} onClick={() => setWindowOffset(0)} disabled={isBusy || windowOffset === 0}>
+            Today
+          </button>
+          <button type="button" className={styles.navBtn} onClick={() => setWindowOffset((o) => o + visibleDays)} disabled={isBusy} aria-label="Later days">
+            ›
+          </button>
+        </div>
+        <p className={styles.hint}>Drag a session to any day, in any order.</p>
       </div>
 
       <div className={styles.grid} role="grid" aria-label="Backlog">
         {days.map((day) => {
           const key = toDateKey(day);
           const dayWorkSessions = workSessionsByDay.get(key) ?? [];
-          const past = isPastDay(key, startOfTodayKey);
+          const past = key < startOfTodayKey;
+          const header = formatDayHeader(day);
+          const isToday = key === startOfTodayKey;
+          const dayMinutes = dayWorkSessions.reduce((n, t) => n + t.min_duration, 0);
+          const showSlot = (index: number) => draggingId && dropTarget?.date === key && dropTarget.index === index;
+
           return (
             <div
               key={key}
-              className={`${styles.dayCol} ${past ? styles.dayColPast : ""}`}
+              className={`${styles.dayCol} ${past ? styles.dayColPast : ""} ${isToday ? styles.dayColToday : ""} ${pickingDay === key ? styles.dayColPicking : ""}`}
               onDragOver={(e) => {
-                // On n'autorise jamais un drop sur un jour passé.
-                if (!past && draggingId) e.preventDefault();
+                if (past || !draggingId) return;
+                e.preventDefault();
+                // Over the column but below the cards: last place.
+                if (e.target === e.currentTarget || (e.target as HTMLElement).dataset.dayBody !== undefined) {
+                  setDropTarget({ date: key, index: dayWorkSessions.length });
+                }
               }}
               onDrop={(e) => {
                 e.preventDefault();
-                if (past) return;
-                handleDrop(draggingId ?? "", key);
+                if (past || !draggingId) return;
+                handleDrop(key, dropTarget?.date === key ? dropTarget.index : dayWorkSessions.length);
               }}
             >
-              <div className={`${styles.dayHeader} ${past ? styles.dayHeaderPast : ""}`}>
-                {formatDayHeader(day)}
+              <div className={styles.dayHeader}>
+                <span className={styles.dayWeekday}>{header.weekday}</span>
+                <span className={styles.dayDate}>{header.day}</span>
+                {dayMinutes > 0 && <span className={styles.dayLoad}>{durationLabel(dayMinutes)}</span>}
               </div>
-              <div className={styles.dayBody}>
-                {dayWorkSessions.map((t) => {
+              <div className={styles.dayBody} data-day-body>
+                {dayWorkSessions.map((t, index) => {
                   const selectable = !past && (!eligibleWorkSessionIds || eligibleWorkSessionIds.has(t.id));
-                  return (
-                    <div
-                      key={t.id}
-                      className={`${styles.workSession} ${past ? styles.workSessionPast : ""} ${!selectable && eligibleWorkSessionIds ? styles.workSessionDisabled : ""} ${draggingId === t.id ? styles.workSessionDragging : ""}`}
-                      style={{ minHeight: workSessionHeight(t.min_duration) }}
-                      draggable={!isBusy && !past}
-                      onClick={() => {
-                        if (selectable) handleWorkSessionClick(t.id);
-                      }}
-                      onDragStart={() => setDraggingId(t.id)}
-                      onDragEnd={() => setDraggingId(null)}
-                    >
+                  const outOfWindow = pickingDay ? !inWindow(pickingDay, t.window_start, t.window_end) : false;
+                  const content = (
+                    <>
                       <span className={styles.workSessionTitle}>{t.title}</span>
-                      {/* Goal sessions come from their goal's plan: only standalone ones can go. */}
-                      {t.standalone && (
-                        <span
-                          className={styles.workSessionRemove}
-                          data-work-session-remove
-                          aria-hidden
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (selectable) handleDelete(t.id);
-                          }}
-                        >
-                          ×
-                        </span>
-                      )}
+                      <span className={styles.workSessionMeta}>
+                        {t.standalone ? "Task" : "Goal"} · {durationLabel(t.min_duration)}
+                        {pickingDay && outOfWindow && " · not this day"}
+                      </span>
+                    </>
+                  );
+                  return (
+                    <div key={t.id} className={styles.cardSlot}>
+                      {showSlot(index) && <div className={styles.dropLine} aria-hidden />}
+                      <div
+                        role={onPickWorkSession && eligibleWorkSessionIds ? "button" : undefined}
+                        tabIndex={selectable && eligibleWorkSessionIds ? 0 : undefined}
+                        className={`${styles.workSession} ${t.standalone ? styles.workSessionTask : ""} ${past ? styles.workSessionPast : ""} ${!selectable && eligibleWorkSessionIds ? styles.workSessionDisabled : ""} ${draggingId === t.id ? styles.workSessionDragging : ""}`}
+                        style={{ minHeight: workSessionHeight(t.min_duration) }}
+                        draggable={!isBusy && !past && !eligibleWorkSessionIds}
+                        data-work-session={t.id}
+                        onClick={() => {
+                          if (eligibleWorkSessionIds && selectable) onPickWorkSession?.(t.id);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && eligibleWorkSessionIds && selectable) onPickWorkSession?.(t.id);
+                        }}
+                        onDragStart={(e) => {
+                          e.dataTransfer.effectAllowed = "move";
+                          e.dataTransfer.setData("text/plain", t.id);
+                          setDraggingId(t.id);
+                        }}
+                        onDragEnd={endDrag}
+                        onDragOver={(e) => {
+                          if (past || !draggingId) return;
+                          e.preventDefault();
+                          e.stopPropagation();
+                          const box = e.currentTarget.getBoundingClientRect();
+                          const after = e.clientY > box.top + box.height / 2;
+                          setDropTarget({ date: key, index: after ? index + 1 : index });
+                        }}
+                      >
+                        {/* Outside picking, a task's card opens its page. */}
+                        {t.standalone && !eligibleWorkSessionIds ? (
+                          <Link href={paths.tasks.detail.getHref(t.id)} className={styles.workSessionLink} draggable={false}>
+                            {content}
+                          </Link>
+                        ) : (
+                          <div className={styles.workSessionLink}>{content}</div>
+                        )}
+                        {t.standalone && !eligibleWorkSessionIds && (
+                          <button
+                            type="button"
+                            className={styles.workSessionRemove}
+                            aria-label={`Delete ${t.title}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (!past) handleDelete(t.id);
+                            }}
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
+                {showSlot(dayWorkSessions.length) && <div className={styles.dropLine} aria-hidden />}
+                {!past && !eligibleWorkSessionIds && (
+                  <Link href={paths.tasks.new.getHref(key)} className={styles.addLink} aria-label={`New task on ${header.weekday} ${header.day}`}>
+                    + Task
+                  </Link>
+                )}
               </div>
             </div>
           );

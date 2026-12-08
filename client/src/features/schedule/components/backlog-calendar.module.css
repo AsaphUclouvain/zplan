@@ -1,65 +1,33 @@
-/* ---- design tokens ---- */
+/* ---- design tokens: the app's palette (globals.css) ---- */
 .wrap {
-  --ink: #1b1d22;
-  --muted: #767b87;
-  --paper: #f5f6f8;
-  --line: #e2e4e9;
-  --bx: #1f6f78;      /* Brussels accent — deep teal */
-  --anr: #b8863b;     /* Antwerp accent — muted gold */
+  --ink: var(--foreground);
+  --muted: var(--muted-foreground);
+  --line: var(--border);
+  --accent-c: var(--primary);
+  --task: var(--chart-3);
 
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 1rem;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
 }
 
-/* ---- toolbar ---- */
 .toolbar {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
-.input {
-  flex: 1;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 0.4rem 0.6rem;
-  font-size: 0.85rem;
-  background: #fff;
-  color: var(--ink);
-  transition: border-color 0.15s ease;
-}
-
-.input:focus {
-  outline: none;
-  border-color: var(--bx);
-}
-
-.addBtn {
-  border: none;
-  background: var(--ink);
-  color: #fff;
-  font-size: 0.82rem;
-  font-weight: 600;
-  padding: 0.4rem 0.85rem;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.addBtn:hover:not(:disabled) {
-  background: var(--bx);
-}
-
-.addBtn:disabled {
-  opacity: 0.4;
-  cursor: default;
+.hint {
+  font-size: 0.78rem;
+  color: var(--muted);
 }
 
 /* ---- navigation ---- */
@@ -76,14 +44,14 @@
   font-size: 0.82rem;
   font-weight: 600;
   padding: 0.3rem 0.7rem;
-  border-radius: 6px;
+  border-radius: 8px;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .navBtn:hover:not(:disabled) {
-  border-color: var(--bx);
-  color: var(--bx);
+  border-color: var(--accent-c);
+  color: var(--accent-c);
 }
 
 .navBtn:disabled {
@@ -95,139 +63,194 @@
 .grid {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-columns: minmax(150px, 1fr);
   gap: 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #fff;
   overflow-x: auto;
-  padding: 0.5rem;
+  padding-bottom: 0.25rem;
 }
 
 .dayCol {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.4rem;
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 8px;
-  background: #fafafb;
-  padding: 0.35rem;
-  min-height: 120px;
+  border-radius: 10px;
+  background: var(--background);
+  padding: 0.5rem;
+  min-height: 220px;
+}
+
+.dayColToday {
+  border-color: color-mix(in oklch, var(--accent-c) 45%, transparent);
+}
+
+.dayColPicking {
+  border-color: var(--accent-c);
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--accent-c) 20%, transparent);
 }
 
 .dayColPast {
-  background: repeating-linear-gradient(
-    135deg,
-    rgba(0, 0, 0, 0.025),
-    rgba(0, 0, 0, 0.025) 6px,
-    transparent 6px,
-    transparent 12px
-  );
+  background: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.025), rgba(0, 0, 0, 0.025) 6px, transparent 6px, transparent 12px);
 }
 
 .dayHeader {
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-  padding: 0.25rem 0.1rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.1rem 0.15rem 0.25rem;
 }
 
-.dayHeaderPast {
+.dayWeekday {
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.dayDate {
+  font-size: 0.78rem;
   color: var(--muted);
-  opacity: 0.6;
+}
+
+.dayColToday .dayWeekday {
+  color: var(--accent-c);
+}
+
+.dayLoad {
+  margin-left: auto;
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dayColPast .dayHeader {
+  opacity: 0.55;
 }
 
 .dayBody {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   flex: 1;
 }
 
-/* ---- work session rendering ---- */
+.cardSlot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dropLine {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent-c);
+}
+
+/* ---- work session cards ---- */
 .workSession {
   position: relative;
   width: 100%;
-  min-height: 36px;
-  padding: 0.5rem 1.75rem 0.5rem 0.65rem;
-  border-radius: 6px;
-  background: rgba(31, 111, 120, 0.1);
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent-c);
   cursor: grab;
   overflow: hidden;
   box-sizing: border-box;
-  transition: background 0.15s ease, opacity 0.15s ease;
+  transition: box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   user-select: none;
 }
 
+.workSessionTask {
+  border-left-color: var(--task);
+}
+
 .workSession:hover {
-  background: rgba(31, 111, 120, 0.18);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.07);
 }
 
 .workSession:active {
   cursor: grabbing;
 }
 
-.workSessionDragging {
-  opacity: 0.4;
+.workSessionLink {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0.45rem 1.6rem 0.45rem 0.6rem;
+  color: inherit;
+  text-decoration: none;
+  height: 100%;
 }
 
-/* Tâche dans un jour passé : aucune interaction, pas de curseur grab ni hover */
+.workSessionDragging {
+  opacity: 0.35;
+}
+
 .workSessionPast {
   cursor: default;
   opacity: 0.55;
   filter: grayscale(0.4);
 }
 
-.workSessionPast:hover {
-  background: rgba(31, 111, 120, 0.1);
-}
-
-.workSessionPast .workSessionRemove {
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* Tâche présente mais non éligible pour le slot sélectionné : non cliquable */
 .workSessionDisabled {
   cursor: not-allowed;
-  opacity: 0.55;
-  filter: grayscale(0.4);
-}
-
-.workSessionDisabled:hover {
-  background: rgba(31, 111, 120, 0.1);
-}
-
-.workSessionDisabled .workSessionRemove {
-  opacity: 0;
-  pointer-events: none;
+  opacity: 0.45;
+  filter: grayscale(0.5);
 }
 
 .workSessionTitle {
   display: block;
   font-size: 0.82rem;
-  color: var(--ink);
-  pointer-events: none;
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.workSessionMeta {
+  font-size: 0.7rem;
+  color: var(--muted);
 }
 
 .workSessionRemove {
   position: absolute;
-  top: 50%;
-  right: 0.35rem;
-  transform: translateY(-50%);
-  font-size: 0.9rem;
+  top: 0.3rem;
+  right: 0.3rem;
+  width: 1.3rem;
+  height: 1.3rem;
+  border: none;
+  background: transparent;
+  font-size: 0.95rem;
+  line-height: 1;
   color: var(--muted);
   cursor: pointer;
+  border-radius: 4px;
   opacity: 0;
-  transition: opacity 0.12s ease, color 0.15s ease;
+  transition: opacity 0.12s ease, color 0.15s ease, background 0.15s ease;
 }
 
-.workSession:hover .workSessionRemove {
-  opacity: 0.7;
+.workSession:hover .workSessionRemove,
+.workSessionRemove:focus-visible {
+  opacity: 0.8;
 }
 
 .workSessionRemove:hover {
-  color: var(--ink);
+  color: var(--destructive);
+  background: color-mix(in oklch, var(--destructive) 10%, transparent);
+}
+
+.addLink {
+  margin-top: auto;
+  padding: 0.35rem 0.5rem;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-align: center;
+  text-decoration: none;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.addLink:hover {
+  color: var(--accent-c);
+  border-color: var(--accent-c);
 }

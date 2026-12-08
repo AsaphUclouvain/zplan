@@ -1,92 +1,86 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import type { WorkSessionPublic } from "../api/use-backlog";
-import { isAxiosError } from "axios";
+import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
-import {
-  useBacklog,
-  useCreateWorkSession,
-  useDeleteWorkSession,
-  useMoveBacklogWorkSession,
-} from "../api/use-backlog";
+import { PlusIcon, XIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { errorDetail } from "@/lib/errors";
+import { inWindow, toDateKey } from "@/lib/dates";
+import { paths } from "@/config/local-paths";
+import type { WorkSessionPublic } from "../api/use-backlog";
+import { useBacklog, useDeleteWorkSession, useMoveBacklogWorkSession } from "../api/use-backlog";
+import type { BacklogDrop } from "./backlog-calendar";
 
-// FullCalendar touches window/DOM APIs — never render it on the server.
-const BacklogCalendar = dynamic(() => import("./backlog-calendar"), {
-  ssr: false,
-});
-
-function errorDetail(error: unknown, fallback: string): string {
-  const detail = isAxiosError(error) ? error.response?.data?.detail : undefined;
-  return typeof detail === "string" ? detail : fallback;
-}
+const BacklogCalendar = dynamic(() => import("./backlog-calendar"), { ssr: false });
 
 function durationMinutes(start: string, end: string): number {
   return (new Date(end).getTime() - new Date(start).getTime()) / 60_000;
+}
+
+function formatSlot(start: string, end: string): string {
+  const s = new Date(start);
+  const e = new Date(end);
+  const t = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return `${s.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}, ${t(s)} – ${t(e)}`;
+}
+
+/** The session list with `drop` applied: moved to its day at its place, both days renumbered. */
+function applyDrop(list: WorkSessionPublic[], drop: BacklogDrop): WorkSessionPublic[] {
+  const moving = list.find((s) => s.id === drop.id);
+  if (!moving) return list;
+  const byDay = (date: string) =>
+    list.filter((s) => s.date === date && s.id !== drop.id).sort((a, b) => a.order - b.order);
+  const target = byDay(drop.date);
+  target.splice(drop.order, 0, { ...moving, date: drop.date });
+  const renumbered = new Map(target.map((s, i) => [s.id, { ...s, order: i }]));
+  byDay(moving.date).forEach((s, i) => {
+    if (!renumbered.has(s.id)) renumbered.set(s.id, { ...s, order: i });
+  });
+  return list.map((s) => renumbered.get(s.id) ?? s);
 }
 
 export function BacklogPicking() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  // Dates actuellement affichées par le calendrier.
   const [visibleDates, setVisibleDates] = useState<string[]>([]);
-  const handleVisibleDatesChange = useCallback((dates: string[]) => {
-    setVisibleDates(dates);
-  }, []);
-
-  // Chargement des sessions pour les jours affichés.
+  const handleVisibleDatesChange = useCallback((dates: string[]) => setVisibleDates(dates), []);
   const { data: batches, isLoading } = useBacklog(visibleDates);
-
-  // PATCH /schedule/backlog : déplace une session vers un autre jour.
   const moveWorkSession = useMoveBacklogWorkSession();
-  const createWorkSession = useCreateWorkSession();
   const deleteWorkSession = useDeleteWorkSession();
 
-  // État local des sessions : les mutations (add/delete/reorder) sont
-  // appliquées ici de façon optimiste, par-dessus les données chargées.
-  const [sessions, setSessions] = useState<WorkSessionPublic[]>([]);
+  // A drop or a delete shows at once: the edited list holds until the
+  // server sends the backlog again, which then replaces it.
+  const serverSessions = useMemo(() => batches?.flatMap((b) => b.work_sessions) ?? [], [batches]);
+  const [edited, setEdited] = useState<{ base: typeof batches; list: WorkSessionPublic[] } | null>(null);
+  const sessions = edited && edited.base === batches ? edited.list : serverSessions;
+  const setSessions = (update: (prev: WorkSessionPublic[]) => WorkSessionPublic[]) =>
+    setEdited({ base: batches, list: update(sessions) });
 
-  // Synchronise l'état local avec les données API quand elles arrivent.
-  useEffect(() => {
-    if (!batches) return;
-    const flat = batches.flatMap((b) => b.work_sessions);
-    setSessions((prev) => {
-      const apiById = new Map(flat.map((s) => [s.id, s]));
-      const retained = prev.filter((s) => s.id && !apiById.has(s.id));
-      const merged = [...retained, ...flat];
-      return merged.sort((a, b) => a.order - b.order);
-    });
-  }, [batches]);
-
-  // Slot sélectionné depuis la page /schedule (via query params start/end).
+  // A slot chosen on /schedule (start/end in the URL): pick the session for it.
   const start = searchParams.get("start");
   const end = searchParams.get("end");
   const picking = Boolean(start && end);
   const slotDuration = start && end ? durationMinutes(start, end) : 0;
+  const slotDay = start ? toDateKey(new Date(start)) : undefined;
 
-  // Sessions dont la durée minimale tient dans le slot sélectionné.
-  const eligibleWorkSessionIds = useMemo(() => {
-    if (!picking) return undefined;
-    const set = new Set<string>();
-    for (const s of sessions) {
-      if (s.min_duration <= slotDuration) set.add(s.id);
-    }
-    return set;
-  }, [sessions, picking, slotDuration]);
-
-  function nextOrder(list: WorkSessionPublic[]) {
-    return list.length ? Math.max(...list.map((s) => s.order)) + 1 : 1;
-  }
+  // A session fits when its minimum fits the slot and the slot's day is in its window.
+  const eligibleWorkSessionIds =
+    picking && slotDay
+      ? new Set(
+          sessions
+            .filter((s) => s.min_duration <= slotDuration && inWindow(slotDay, s.window_start, s.window_end))
+            .map((s) => s.id)
+        )
+      : undefined;
 
   const handlePickWorkSession = (id: string) => {
     if (!start || !end) return;
     const session = sessions.find((s) => s.id === id);
-    if (!session || session.min_duration > slotDuration) return; // non éligible
-
-    // Rediriger vers /schedule avec le slot et la session planifiée.
+    if (!session || !eligibleWorkSessionIds?.has(id)) return;
     const params = new URLSearchParams({
       start,
       end,
@@ -94,130 +88,70 @@ export function BacklogPicking() {
       title: session.title,
       min_duration: String(session.min_duration),
     });
-    console.log(`/schedule?${params.toString()}`);
     router.push(`/schedule?${params.toString()}`);
   };
 
-  return (
-    <main style={{ width: "100%", margin: "2rem auto", padding: "0 1rem" }}>
-      <h1 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "1rem" }}>
-        Book your slots
-      </h1>
+  const handleMove = async (drop: BacklogDrop) => {
+    setSessions((prev) => applyDrop(prev, drop));
+    try {
+      await moveWorkSession.mutateAsync(drop);
+    } catch (error) {
+      setEdited(null);
+      toast.error(errorDetail(error, "Could not move the session"));
+      throw error;
+    }
+  };
 
-      {picking && (
-        <p
-          style={{
-            fontSize: "0.9rem",
-            marginBottom: "1rem",
-            padding: "0.6rem 0.8rem",
-            background: "rgba(31,111,120,0.1)",
-            borderRadius: "8px",
-            border: "1px solid rgba(31,111,120,0.3)",
-          }}
-        >
-          Slot sélectionné : {start} → {end} ({Math.round(slotDuration)} min).
-          Choisissez une session dont la durée minimale (&lt;= {Math.round(slotDuration)} min)
-          tient dans ce slot.
-        </p>
+  const handleDelete = async (id: string) => {
+    setSessions((prev) => prev.filter((s) => s.id !== id));
+    try {
+      await deleteWorkSession.mutateAsync(id);
+    } catch (error) {
+      setEdited(null);
+      toast.error(errorDetail(error, "Could not delete the session"));
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      {picking && start && end ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm">
+          <div className="flex-1">
+            <p className="font-medium">Pick a session for {formatSlot(start, end)}</p>
+            <p className="text-muted-foreground">
+              Sessions that need at most {Math.round(slotDuration)} min and may go on that day can be picked.
+            </p>
+          </div>
+          <Button variant="ghost" size="sm" asChild>
+            <Link href={paths.schedule.getHref()}>
+              <XIcon className="size-4" /> Cancel
+            </Link>
+          </Button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            Sessions waiting for a slot. Order them freely, then book them from the schedule.
+          </p>
+          <Button asChild>
+            <Link href={paths.tasks.new.getHref()}>
+              <PlusIcon className="size-4" /> New task
+            </Link>
+          </Button>
+        </div>
       )}
 
-      {isLoading && <p style={{ fontSize: "0.85rem", color: "#767b87" }}>Chargement des sessions…</p>}
+      {isLoading && <p className="text-sm text-muted-foreground">Loading sessions…</p>}
 
       <BacklogCalendar
         workSessions={sessions}
         onVisibleDatesChange={handleVisibleDatesChange}
         eligibleWorkSessionIds={eligibleWorkSessionIds}
-        onAddWorkSession={async (title: string, date: string, min_duration: number) => {
-          const tempId = crypto.randomUUID();
-
-          // Optimistic local update — immediate visual feedback
-          setSessions((prev) => [
-            ...prev,
-            {
-              id: tempId,
-              title,
-              description: null,
-              date,
-              min_duration,
-              standalone: true,
-              order: nextOrder(prev),
-              detail: null,
-            },
-          ]);
-
-          try {
-            const created = await createWorkSession.mutateAsync({ title, date, min_duration });
-            // Swap the temporary id for the real one so it can be booked or deleted.
-            setSessions((prev) =>
-              prev.map((s) => (s.id === tempId ? { ...created, order: s.order } : s))
-            );
-          } catch (error) {
-            // Rollback on failure
-            setSessions((prev) => prev.filter((s) => s.id !== tempId));
-            toast.error(errorDetail(error, "Could not add the session"));
-          }
-        }}
-        onDeleteWorkSession={async (id) => {
-          // Snapshot for potential rollback
-          const removed = sessions.find((s) => s.id === id);
-
-          // Optimistic local update
-          setSessions((prev) => prev.filter((s) => s.id !== id));
-
-          try {
-            await deleteWorkSession.mutateAsync(id);
-          } catch (error) {
-            // Rollback on failure
-            if (removed) {
-              setSessions((prev) =>
-                [...prev, removed].sort((a, b) => a.order - b.order)
-              );
-            }
-            toast.error(errorDetail(error, "Could not delete the session"));
-          }
-        }}
-        onReorderWorkSessions={async (updates) => {
-          const byId = new Map(
-            updates.map((u) => [u.id, { order: u.order, date: u.date }])
-          );
-
-          // Session(s) réellement déplacées vers un autre jour (drag & drop).
-          // Le backend n'accepte que { id, date } par session.
-          const moved = updates.filter((u) => {
-            const s = sessions.find((x) => x.id === u.id);
-            return s && s.date !== u.date;
-          });
-
-          // Snapshot for potential rollback
-          const prevSessions = sessions;
-
-          // Optimistic local update — applies both order and date changes
-          setSessions((prev) =>
-            prev
-              .map((s) => {
-                const update = byId.get(s.id);
-                return update
-                  ? { ...s, order: update.order, date: update.date }
-                  : s;
-              })
-              .sort((a, b) => a.order - b.order)
-          );
-
-          try {
-            // Envoie un PATCH par session déplacée vers un autre jour.
-            if (moved.length > 0) {
-              await Promise.all(
-                moved.map((m) => moveWorkSession.mutateAsync({ id: m.id, date: m.date }))
-              );
-            }
-          } catch {
-            // Rollback optimistic update
-            setSessions(prevSessions);
-            throw new Error("Failed to move session");
-          }
-        }}
+        pickingDay={slotDay}
+        onMoveWorkSession={handleMove}
+        onDeleteWorkSession={handleDelete}
         onPickWorkSession={handlePickWorkSession}
       />
-    </main>
+    </div>
   );
 }

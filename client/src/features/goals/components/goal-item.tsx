@@ -1,4 +1,6 @@
+import Link from "next/link"
 import { CalendarIcon, ChevronRightIcon } from "lucide-react"
+import { paths } from "@/config/local-paths"
 import { Badge } from "@/components/ui/badge"
 import {
   Item,
@@ -13,6 +15,7 @@ import { cn } from "@/lib/utils"
 interface GoalItemType {
   id: string
   description: string
+  goal_description?: string | null
   start_date: string
   deadline: string
   status: "active" | "future"
@@ -80,7 +83,7 @@ function ProgressRing({ value, className }: { value: number; className?: string 
         />
       </svg>
       <span className="absolute text-[10px] font-semibold tabular-nums text-foreground">
-        {clamped}%
+        {Math.round(clamped)}%
       </span>
     </div>
   )
@@ -92,17 +95,19 @@ export function GoalItem({ goal }: { goal: GoalItemType }) {
 
   return (
     <Item
-      role="button"
-      tabIndex={0}
-      onClick={() => console.log("I will take the Goal data here !")}
-      className="group cursor-pointer transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      asChild
+      className="group cursor-pointer bg-white transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
+      <Link href={paths.goals.detail.getHref(goal.id)}>
       <ItemMedia>
         <ProgressRing value={goal.success_rate} className={config.ring} />
       </ItemMedia>
 
       <ItemContent>
-        <ItemTitle className="line-clamp-1">{goal.description}</ItemTitle>
+        <ItemTitle className="line-clamp-1">{goal.goal_description ?? goal.description}</ItemTitle>
+        {goal.goal_description && goal.goal_description !== goal.description && (
+          <ItemDescription className="line-clamp-1">Next milestone: {goal.description}</ItemDescription>
+        )}
         <ItemDescription
           className={cn(
             "flex items-center gap-1.5",
@@ -111,6 +116,7 @@ export function GoalItem({ goal }: { goal: GoalItemType }) {
         >
           <CalendarIcon className="size-3.5" />
           {deadline.label}
+          {goal.goal_description && goal.goal_description !== goal.description && " for this milestone"}
         </ItemDescription>
       </ItemContent>
 
@@ -121,6 +127,7 @@ export function GoalItem({ goal }: { goal: GoalItemType }) {
         </Badge>
         <ChevronRightIcon className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
       </ItemActions>
+      </Link>
     </Item>
   )
 }

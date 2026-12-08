@@ -36,6 +36,10 @@ function toSlot(s: UserScheduleSlotPublic): Slot {
     // The calendar labels a slot with its session title.
     description: s.title,
     detail: s.detail,
+    windowStart: s.window_start ?? null,
+    windowEnd: s.window_end ?? null,
+    confirmed: s.confirmed_minutes != null,
+    standalone: s.standalone ?? false,
   };
 }
 
@@ -84,7 +88,7 @@ export function SlotBooking() {
   const moveSlot = useMoveSlot();
 
   return (
-    <main style={{ width: "100%", margin: "2rem auto", padding: "0 1rem" }}>
+    <main className="w-full">
       <h1 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "1rem" }}>
         Book your slots
       </h1>
@@ -92,13 +96,10 @@ export function SlotBooking() {
       <SlotCalendar
         slots={slots}
         onVisibleDatesChange={handleVisibleDatesChange}
-        unavailableRanges={[
-          // example: nothing bookable before "now" — replace with real logic
-        ]}
+        unavailableRanges={[]}
         onCreateSlot={({ start, end }) => {
-          // L'utilisateur a choisi un slot vide : on le redirige tout de suite
-          // vers /backlog pour choisir une session. Le slot n'est créé que si une
-          // session éligible est finalement choisie (retour avec workSessionId).
+          // An empty time was chosen: pick its session in the backlog. The
+          // slot is only booked once a session fits (back with workSessionId).
           const params = new URLSearchParams({ start, end });
           router.push(`/backlog?${params.toString()}`);
         }}

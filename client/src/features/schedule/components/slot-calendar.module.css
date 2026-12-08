@@ -1,17 +1,16 @@
 /* ---- design tokens ---- */
 .wrap {
-  --ink: #1b1d22;
-  --muted: #767b87;
-  --paper: #f5f6f8;
-  --line: #e2e4e9;
-  --bx: #1f6f78;      /* Brussels accent — deep teal */
-  --anr: #b8863b;     /* Antwerp accent — muted gold */
-  --reserved: #333;/* other people's bookings */
+  --ink: var(--foreground);
+  --muted: var(--muted-foreground);
+  --paper: var(--card);
+  --line: var(--border);
+  --bx: var(--primary);
+  --anr: var(--chart-3);
+  --reserved: #3a3d44; /* busy time */
 
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
   color: var(--ink);
   background: var(--paper);
   border: 1px solid var(--line);
@@ -56,7 +55,7 @@
   --fc-border-color: var(--line);
   --fc-page-bg-color: #fff;
   --fc-neutral-bg-color: #fafafb;
-  --fc-today-bg-color: rgba(31, 111, 120, 0.06);
+  --fc-today-bg-color: color-mix(in oklch, var(--primary) 6%, transparent);
   --fc-now-indicator-color: var(--reserved);
   --fc-button-bg-color: #fff;
   --fc-button-text-color: var(--ink);
@@ -73,7 +72,6 @@
 
 .calendarShell :global(.fc) {
   border: 3px solid var(--bx);
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
   font-size: 0.85rem;
 }
 
@@ -107,7 +105,11 @@
 }
 
 .stubMine {
-  background: rgb(87, 193, 197);
+  background: var(--primary);
+}
+
+.stubDone {
+  background: color-mix(in oklch, var(--primary) 45%, white);
 }
 
 .stubReserved {
@@ -167,6 +169,16 @@
 
 .dayPast {
   background: rgba(0, 0, 0, 0.03);
+}
+
+/* While a slot is dragged: the days outside its window. */
+.dayOutOfWindow {
+  background: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.05) 6px, transparent 6px, transparent 12px);
+}
+
+.toolbarHint {
+  font-size: 0.78rem;
+  color: var(--muted);
 }
 .dayHeaderPast {
   color: var(--muted);

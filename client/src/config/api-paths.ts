@@ -27,7 +27,35 @@ export const paths = {
     },
     add: {
       getHref: () => '/goal/add'
+    },
+    detail: {
+      getHref: (id: string) => `/goal/${id}`
     }
+  },
+
+  task: {
+    create: {
+      getHref: () => '/task'
+    },
+    detail: {
+      getHref: (id: string) => `/task/${id}`
+    },
+    steps: {
+      getHref: (id: string) => `/task/${id}/steps`,
+      one: {
+        getHref: (id: string, stepId: string) => `/task/${id}/steps/${stepId}`
+      }
+    },
+    resources: {
+      getHref: (id: string) => `/task/${id}/resources`,
+      one: {
+        getHref: (id: string, resourceId: string) => `/task/${id}/resources/${resourceId}`
+      }
+    }
+  },
+
+  progress: {
+    getHref: (start: string, end: string) => `/progress?start=${start}&end=${end}`
   },
 
   schedule: {
@@ -48,6 +76,12 @@ export const paths = {
     },
     scheduled: {
       getHref: ()=> '/schedule/scheduled'
+    },
+    toConfirm: {
+      getHref: () => '/schedule/to-confirm'
+    },
+    confirm: {
+      getHref: (id: string) => `/schedule/slot/${id}/confirm`
     }
   },
 

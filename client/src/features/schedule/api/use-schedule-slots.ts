@@ -12,6 +12,12 @@ export interface UserScheduleSlotPublic {
   title: string;
   description: string | null;
   detail: string | null;
+  standalone?: boolean;
+  goal_id?: string | null;
+  /** Days the slot may move to; window_end null means no end. */
+  window_start?: string | null;
+  window_end?: string | null;
+  confirmed_minutes?: number | null;
 }
 
 /** Aligné sur le schéma backend UserScheduleSlotBatch. */
