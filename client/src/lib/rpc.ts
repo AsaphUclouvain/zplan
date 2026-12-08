@@ -3,10 +3,12 @@ import { paths as apiPaths } from "@/config/api-paths";
 
 // On the Next.js server (inside Docker) "localhost" is the client
 // container itself, so server-side calls use the internal address.
+// An empty NEXT_PUBLIC_API_URL means this site itself: next.config.ts
+// forwards /api/v1 to the API (the hosted preview).
 const apiBase =
   typeof window === "undefined"
-    ? (process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL)
-    : process.env.NEXT_PUBLIC_API_URL;
+    ? (process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "")
+    : (process.env.NEXT_PUBLIC_API_URL ?? "");
 
 /** Main client used by the app. Carries the refresh interceptor below. */
 export const client = axios.create({

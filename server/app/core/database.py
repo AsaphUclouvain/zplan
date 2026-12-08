@@ -7,9 +7,7 @@ from contextlib import contextmanager
 from collections.abc import Generator
 from app.core.config import settings
 
-sync_database_url = settings.DATABASE_URL
-if "postgresql+asyncpg" in sync_database_url:
-    sync_database_url = sync_database_url.replace("postgresql+asyncpg", "postgresql")
+sync_database_url = settings.sync_database_url
 
 async_engine: AsyncEngine = create_async_engine(
     settings.DATABASE_URL,

@@ -22,4 +22,5 @@ USER appuser
 
 EXPOSE 8000
 # Bring the database to the latest migration, then start the API.
-CMD ["sh", "-c", "python -m app.core.migrate && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --timeout-graceful-shutdown 5"]
+# Hosts such as Render pass the port in $PORT.
+CMD ["sh", "-c", "python -m app.core.migrate && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*' --timeout-graceful-shutdown 5"]

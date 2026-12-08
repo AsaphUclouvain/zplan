@@ -1,0 +1,60 @@
+# Preview of the feat/free-tier branch on Render's free plan.
+# Postgres is on Neon: paste its connection string in DATABASE_URL.
+# The browser only talks to zplan-web; it forwards /api/v1 to zplan-api,
+# so the auth cookies stay first-party.
+services:
+  - type: web
+    name: zplan-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: feat/free-tier
+    rootDir: server
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /docs
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: zplan-redis
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALGORITHM
+        value: HS256
+      - key: ENVIRONMENT
+        value: preview
+      - key: FRONTEND_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        value: unset
+      - key: GOOGLE_CLIENT_SECRET
+        value: unset
+
+  - type: web
+    name: zplan-web
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: feat/free-tier
+    rootDir: client
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start -- --hostname 0.0.0.0 --port $PORT
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_PUBLIC_API_URL
+        value: ""
+      - key: API_PROXY_TARGET
+        sync: false
+      - key: API_INTERNAL_URL
+        sync: false
+
+  - type: keyvalue
+    name: zplan-redis
+    plan: free
+    region: frankfurt
+    maxmemoryPolicy: noeviction
+    ipAllowList: []
