@@ -14,6 +14,18 @@ from app.schemas.auth import AuthResponse, UserPublic
 from app.core.refresh_token import create_refresh_session
 
 
+def safe_continue_path(continue_url: Optional[str]) -> str:
+    """Keep only a path on our own site, so the callback can't be used as an open redirect."""
+    if (
+        not continue_url
+        or not continue_url.startswith("/")
+        or continue_url.startswith("//")
+        or "\\" in continue_url
+    ):
+        return "/"
+    return continue_url
+
+
 class OAuthService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
@@ -38,7 +50,7 @@ class OAuthService:
         nonce = secrets.token_urlsafe(16)
         state = jwt.encode(
             {
-                "continue_url": continue_url or "",
+                "continue_url": safe_continue_path(continue_url),
                 "nonce": nonce,
                 "iat": int(time.time()),
                 "exp": int(time.time()) + settings.STATE_MAX_AGE_SECONDS,
@@ -81,7 +93,7 @@ class OAuthService:
             await self.session.refresh(user)
 
         access_token, refresh_token, _, _ = await create_refresh_session(str(user.id))
-        redirect_url = profile["continue_url"] or "/home"
+        redirect_url = safe_continue_path(profile["continue_url"])
         response = AuthResponse(
             access_token=access_token,
             redirect_url=redirect_url,
@@ -117,7 +129,13 @@ class OAuthService:
 
         profile = await self._fetch_profile(code, client_id, client_secret, redirect_uri)
         email = profile.get("email")
-        name = profile.get("name")
+        name = profile.get("name") or (email.split("@")[0] if email else None)
+        # An account is matched by email, so only accept an address Google has verified.
+        if not email or profile.get("verified_email") is False:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Google account has no verified email",
+            )
         return {
             "name": name,
             "email": email,
@@ -125,12 +143,14 @@ class OAuthService:
         }
 
     @staticmethod
-    def _verify_callback_state(state: str) -> Optional[str]:
+    def _verify_callback_state(state: Optional[str]) -> Optional[str]:
+        if not state:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="State missing")
         try:
             payload = jwt.decode(state, settings.SECRET_KEY, algorithms=["HS256"])
         except jwt.ExpiredSignatureError:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="State expired")
-        except jwt.InvalidTokenError:
+        except jwt.JWTError:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid state")
         return payload["continue_url"]
 
@@ -169,4 +189,4 @@ class OAuthService:
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Impossible to get the google profile"
                 )
-            return userinfo_resp.json()
+            return userinfo_resp.json()

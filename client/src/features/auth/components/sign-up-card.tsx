@@ -2,8 +2,6 @@
 
 import { z } from "zod";
 import Link from "next/link";
-import { FcGoogle } from "react-icons/fc";
-import { FaGithub } from "react-icons/fa";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
@@ -22,13 +20,14 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { GoogleSignInButton } from "./google-sign-in-button";
 import { DottedSeparator } from "@/components/dotted-separator"
 import { registerSchema } from "../schemas"
 import { useRegister } from "../api/use-register"
 
 
 
-export function SignUpCard() {
+export function SignUpCard({ googleError }: { googleError?: string }) {
     const { mutate, isPending } = useRegister();
     const form = useForm<z.infer<typeof registerSchema>>({
           resolver: zodResolver(registerSchema),
@@ -146,14 +145,10 @@ export function SignUpCard() {
         </form>
       </CardContent>
       <CardContent>
-        <div className="flex items-center justify-center gap-2 w-full">
-            <Button disabled={isPending} variant="outline" size="lg">
-                <FcGoogle className="w-6 h-6"/>
-            </Button>
-            <Button disabled={isPending} variant="outline" size="lg">
-                <FaGithub className="w-6 h-6"/>
-            </Button>
-        </div>
+        {googleError && (
+          <p role="alert" className="mb-3 text-center text-sm text-destructive">{googleError}</p>
+        )}
+        <GoogleSignInButton label="Sign up with Google" disabled={isPending} />
       </CardContent>
       <div className="px-7">
         <DottedSeparator />

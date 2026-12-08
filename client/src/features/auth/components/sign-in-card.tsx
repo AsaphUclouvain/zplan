@@ -2,8 +2,6 @@
 
 import { z } from "zod";
 import Link from "next/link";
-import { FcGoogle } from "react-icons/fc";
-import { FaGithub } from "react-icons/fa";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button"
@@ -15,6 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { GoogleSignInButton } from "./google-sign-in-button";
 import { DottedSeparator } from "@/components/dotted-separator"
 import {
   Field,
@@ -27,7 +26,7 @@ import { useLogin } from "../api/use-login";
 
 
 
-export function SignInCard() {
+export function SignInCard({ googleError }: { googleError?: string }) {
     const { mutate, isPending } = useLogin();
 
     const form = useForm<z.infer<typeof loginSchema>>({
@@ -119,14 +118,10 @@ export function SignInCard() {
         </form>
       </CardContent>
       <CardContent>
-        <div className="flex items-center justify-center gap-2 w-full">
-            <Button disabled={isPending} variant="outline" size="lg">
-                <FcGoogle className="w-6 h-6"/>
-            </Button>
-            <Button disabled={isPending} variant="outline" size="lg">
-                <FaGithub className="w-6 h-6"/>
-            </Button>
-        </div>
+        {googleError && (
+          <p role="alert" className="mb-3 text-center text-sm text-destructive">{googleError}</p>
+        )}
+        <GoogleSignInButton label="Continue with Google" disabled={isPending} />
       </CardContent>
       <div className="px-7">
         <DottedSeparator />

@@ -1,9 +1,11 @@
 from typing import Optional
-from fastapi import APIRouter, Depends, Response, Cookie
+from urllib.parse import urlencode
+from fastapi import APIRouter, Depends, Response, Cookie, HTTPException
 from fastapi.responses import RedirectResponse
 from app.schemas.auth import UserLogin, UserRegister, UserPublic
 from app.services.auth import AuthService
-from app.services.oauth import OAuthService
+from app.services.oauth import OAuthService, safe_continue_path
+from app.core.config import settings
 from app.core.security import AuthContext, set_user_auth_cookies, clear_auth_cookie
 from app.core.auth_session import resolve_active_user
 from app.api.deps import get_auth_service, get_oauth_service
@@ -60,21 +62,43 @@ async def logout(
     await auth_service.logout(refresh_token)
     clear_auth_cookie(response)
 
+def _frontend_url(path: str) -> str:
+    return settings.FRONTEND_URL.rstrip("/") + path
+
+
+def _sign_in_error(reason: str) -> RedirectResponse:
+    return RedirectResponse(_frontend_url("/sign-in?" + urlencode({"error": reason})), status_code=302)
+
+
+# These two are browser navigations, not API calls: they always answer with a
+# redirect back to the web app, never with JSON the user would see as a page.
 @router.get("/google")
 async def google_redirect(
     continue_url: Optional[str] = None,
     auth_context: Optional[AuthContext] = Depends(resolve_active_user)
 ):
-    url = OAuthService.get_google_auth_url(continue_url, auth_context)
-    return RedirectResponse(url)
+    if auth_context:
+        return RedirectResponse(_frontend_url(safe_continue_path(continue_url)), status_code=302)
+    try:
+        url = OAuthService.get_google_auth_url(continue_url, None)
+    except HTTPException:
+        return _sign_in_error("google_unavailable")
+    return RedirectResponse(url, status_code=302)
 
-@router.get("/google/callback", response_model=AuthResponse)
+@router.get("/google/callback")
 async def google_callback(
-    response: Response,
     code: Optional[str] = None,
     state: Optional[str] = None,
+    error: Optional[str] = None,
     oauth_service: OAuthService = Depends(get_oauth_service)
-) -> AuthResponse:
-    response_data, refresh_token = await oauth_service.connect(code, state)
+) -> RedirectResponse:
+    if error:
+        # The user closed or refused Google's consent screen.
+        return _sign_in_error("google_cancelled")
+    try:
+        response_data, refresh_token = await oauth_service.connect(code, state)
+    except HTTPException:
+        return _sign_in_error("google_failed")
+    response = RedirectResponse(_frontend_url(response_data.redirect_url or "/"), status_code=302)
     set_user_auth_cookies(response, response_data.access_token, refresh_token)
-    return response_data
+    return response

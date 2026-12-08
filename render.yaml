@@ -28,10 +28,17 @@ services:
         value: preview
       - key: FRONTEND_URL
         sync: false
+      # Set these in the Render dashboard; sync: false keeps a blueprint sync
+      # from overwriting them.
       - key: GOOGLE_CLIENT_ID
-        value: unset
+        sync: false
       - key: GOOGLE_CLIENT_SECRET
-        value: unset
+        sync: false
+      # Google sends the browser back to the web app, which forwards /api/v1
+      # here, so the session cookies land on the web app's own site. The same
+      # URL must be listed under Authorized redirect URIs in Google Cloud.
+      - key: GOOGLE_REDIRECT_URI
+        value: https://zplan-web.onrender.com/api/v1/auth/google/callback
 
   - type: web
     name: zplan-web
