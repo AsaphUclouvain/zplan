@@ -30,6 +30,16 @@ class WorkSession(SQLModel, table=True):
         sa_column=Column(DateTime(timezone=True))
     )
     success_rate: Optional[float] = Field(default=0.0, ge=0.0, le=100.0)
+    # Place of a pending session among the others of its backlog day.
+    # Empty for sessions made before ordering existed: they come last.
+    backlog_position: Optional[int] = Field(default=None)
+    # Minutes the user says they really worked, set when they confirm a
+    # session that has started. 0 means they did not do it.
+    confirmed_minutes: Optional[int] = Field(default=None, ge=0, le=1440)
+    confirmed_at: Optional[datetime] = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True))
+    )
     status: WorkSessionStatus = Field(
         sa_column=Column(
             SAEnum(WorkSessionStatus),

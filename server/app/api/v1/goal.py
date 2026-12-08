@@ -1,7 +1,9 @@
 from typing import Optional
 from uuid import UUID
 from fastapi import APIRouter, Depends, Query
-from app.api.deps import get_goal_service
+from app.api.deps import get_goal_service, get_progress_service
+from app.schemas.progress import GoalDetail
+from app.services.progress import ProgressService
 from app.schemas.goal import GoalResponse, UserGoal, UserGoalPublic, GoalPublic
 from app.services.goal import GoalService
 from app.core.security import AuthContext
@@ -46,6 +48,15 @@ async def list_goal_old(
         limit=limit,
         auth_context=auth_context
     )
+
+# After the fixed paths (/list, /add) so they are not read as an id.
+@router.get("/{goal_id}", response_model=GoalDetail)
+async def get_goal_detail(
+    goal_id: UUID,
+    progress_service: ProgressService = Depends(get_progress_service),
+    auth_context: Optional[AuthContext] = Depends(resolve_active_user)
+) -> GoalDetail:
+    return await progress_service.get_goal_detail(goal_id=goal_id, auth_context=auth_context)
 
 @router.delete("/delete/{goal_id}", status_code=204)
 async def delete_goal(

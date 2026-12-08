@@ -83,6 +83,8 @@ class GoalResponse(BaseModel):
 class GoalItem(BaseModel):
     id: str
     description: str
+    # The goal's own name; description is its next milestone when it has one.
+    goal_description: Optional[str] = None
     start_date: date
     deadline: date
     status: GoalStatus

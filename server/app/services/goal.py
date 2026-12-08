@@ -247,6 +247,7 @@ class GoalService:
         return GoalItem(
             id=str(m["g_id"]),
             description=m["m_description"] if has_milestone else m["g_description"],
+            goal_description=m["g_description"],
             start_date=m["g_start_date"],
             deadline=m["m_target_date"] if has_milestone else m["g_deadline"],
             status=m["g_status"],

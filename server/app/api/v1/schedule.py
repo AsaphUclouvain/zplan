@@ -3,7 +3,7 @@ from uuid import UUID
 from datetime import datetime, date
 from fastapi import APIRouter, Depends, Query
 from app.api.deps import get_schedule_service
-from app.schemas.schedule import WorkSessionMove, DayWindow, WorkSessionBatch, UserScheduleSlot, UserScheduleSlotMove, WorkSessionCreate, WorkSessionPublic, UserScheduleSlotPublic, UserScheduleSlotBatch
+from app.schemas.schedule import SessionConfirm, SessionToConfirm, WorkSessionMove, DayWindow, WorkSessionBatch, UserScheduleSlot, UserScheduleSlotMove, WorkSessionCreate, WorkSessionPublic, UserScheduleSlotPublic, UserScheduleSlotBatch
 from app.services.schedule import ScheduleService
 from app.core.security import AuthContext
 from app.core.auth_session import resolve_active_user
@@ -32,7 +32,8 @@ async def move_backlog_work_session(
     await schedule_service.move_backlog_work_session(
         ws_id=data.id,
         new_ws_date=data.date,
-        auth_context=auth_context
+        auth_context=auth_context,
+        order=data.order
     )
 
 @router.post("/backlog/work_session", response_model=WorkSessionPublic, status_code=201)
@@ -90,6 +91,26 @@ async def get_day_slots(
         auth_context=auth_context
     )
 
+@router.get("/to-confirm", response_model=list[SessionToConfirm])
+async def sessions_to_confirm(
+    schedule_service: ScheduleService = Depends(get_schedule_service),
+    auth_context: Optional[AuthContext] = Depends(resolve_active_user)
+) -> list[SessionToConfirm]:
+    return await schedule_service.sessions_to_confirm(auth_context=auth_context)
+
+@router.post("/slot/{work_session_id}/confirm", status_code=204)
+async def confirm_session(
+    work_session_id: UUID,
+    data: SessionConfirm,
+    schedule_service: ScheduleService = Depends(get_schedule_service),
+    auth_context: Optional[AuthContext] = Depends(resolve_active_user)
+) -> None:
+    await schedule_service.confirm_session(
+        ws_id=work_session_id,
+        data=data,
+        auth_context=auth_context
+    )
+
 @router.delete("/slot/delete/{work_session_id}", status_code=204)
 async def delete_slot(
     work_session_id: UUID,
@@ -99,4 +120,4 @@ async def delete_slot(
     await schedule_service.delete_slot(
         work_session_id=work_session_id,
         auth_context=auth_context
-    )
+    )

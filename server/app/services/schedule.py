@@ -8,14 +8,29 @@ from sqlmodel import select, delete, func, and_, or_
 from app.core.security import AuthContext
 from app.core.time_config import utc_now
 from app.models.work_session import WorkSession
+from app.models.task_item import TaskStep, TaskResource
 from app.models.goal import Goal
 from app.models.milestone import Milestone
 from app.models.event import Event
 from app.models.notification import Notification
 from app.schemas.work_session import WorkSessionStatus
-from app.schemas.schedule import SlotTimes, UserScheduleSlot, UserScheduleSlotMove, UserScheduleSlotPublic, WorkSessionCreate, WorkSessionPublic, DayWindow, WorkSessionBatch, UserScheduleSlotBatch
+from app.schemas.schedule import SlotTimes, UserScheduleSlot, UserScheduleSlotMove, UserScheduleSlotPublic, WorkSessionCreate, WorkSessionPublic, DayWindow, WorkSessionBatch, UserScheduleSlotBatch, SessionConfirm, SessionToConfirm
 from app.schemas.goal import GoalStatus
 from app.services.session_events import build_session_events, cancel_session_events
+from app.services.session_window import Window, window_of, load_window, milestone_targets_by_goal
+from app.services.progress import refresh_goal_success_rate
+
+# How long after its end a session can still be confirmed. Past that, it
+# stays unconfirmed and counts as planned time only.
+CONFIRM_WINDOW = timedelta(days=7)
+
+
+def _not_in_window(window: Window) -> HTTPException:
+    end = window.end.isoformat() if window.end else "no end"
+    return HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail=f"Outside the session's window ({window.start.isoformat()} to {end})"
+    )
 
 def _session_info(
     ws: WorkSession,
@@ -62,11 +77,21 @@ class ScheduleService:
                     # standalone, or its goal is still active or future
                     or_(WorkSession.goal_id == None, Goal.id != None)
                 )
+                # The user's own order first; sessions never placed come last.
+                .order_by(
+                    WorkSession.scheduled_date,
+                    WorkSession.backlog_position.asc().nulls_last(),
+                    Goal.deadline.asc().nulls_last(),
+                    WorkSession.id,
+                )
             )
         ).all()
+        today = date.today()
+        targets = await milestone_targets_by_goal(self.session, [ws.goal_id for (ws, _, _) in result])
         grouped_by_date = defaultdict(idict)
         for (ws, g, m) in result:
             title, description, min_duration = _session_info(ws, g, m)
+            window = window_of(ws, g, targets.get(ws.goal_id, []), today)
             grouped_by_date[ws.scheduled_date]["work_sessions"].append(
                 WorkSessionPublic(
                     id=str(ws.id),
@@ -76,7 +101,10 @@ class ScheduleService:
                     min_duration=min_duration,
                     standalone=ws.goal_id is None,
                     order=grouped_by_date[ws.scheduled_date]["last_order_index"],
-                    detail=ws.detail
+                    detail=ws.detail,
+                    goal_id=str(ws.goal_id) if ws.goal_id else None,
+                    window_start=window.start,
+                    window_end=window.end
                 )
             )
             grouped_by_date[ws.scheduled_date]["last_order_index"] += 1
@@ -95,8 +123,14 @@ class ScheduleService:
         self,
         ws_id: UUID,
         new_ws_date: date,
-        auth_context: Optional[AuthContext]
+        auth_context: Optional[AuthContext],
+        order: Optional[int] = None
     ) -> None:
+        """
+        Put a pending session on any day from today on, earlier or later, at
+        `order` among that day's pending sessions (last when None). The
+        backlog is free: the session's window only applies on the calendar.
+        """
         if not auth_context:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -105,20 +139,21 @@ class ScheduleService:
 
         ws = (
             await self.session.exec(
-                select(WorkSession).where(WorkSession.id == ws_id)
+                select(WorkSession).where(WorkSession.id == ws_id).with_for_update()
             )
         ).first()
 
-        if not ws:
+        # Someone else's session reads as missing.
+        if not ws or ws.user_id != auth_context.user.id:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
+                status_code=status.HTTP_404_NOT_FOUND,
                 detail="work session not found"
             )
 
-        if new_ws_date > ws.scheduled_date:
+        if ws.status != WorkSessionStatus.pending:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="forecasting not allowed"
+                detail="Only sessions in the backlog can move here"
             )
 
         if new_ws_date < date.today():
@@ -142,16 +177,40 @@ class ScheduleService:
                 .where(
                     WorkSession.user_id == auth_context.user.id,
                     WorkSession.scheduled_date == new_ws_date,
-                    WorkSession.status == WorkSessionStatus.pending, 
+                    WorkSession.status == WorkSessionStatus.pending,
+                    WorkSession.id != ws.id,
                 )
             )
         ).first()
-        if total_day_duration >= 1440:
+        if new_ws_date != ws.scheduled_date and total_day_duration >= 1440:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Day Full"
             )
 
+        # The day's other pending sessions in the order the backlog shows
+        # them, then this one inserted at its place, and all renumbered.
+        others = (
+            await self.session.exec(
+                select(WorkSession)
+                .join(Goal, Goal.id == WorkSession.goal_id, isouter=True)
+                .where(
+                    WorkSession.user_id == auth_context.user.id,
+                    WorkSession.scheduled_date == new_ws_date,
+                    WorkSession.status == WorkSessionStatus.pending,
+                    WorkSession.id != ws.id,
+                )
+                .order_by(
+                    WorkSession.backlog_position.asc().nulls_last(),
+                    Goal.deadline.asc().nulls_last(),
+                    WorkSession.id,
+                )
+            )
+        ).all()
+        place = len(others) if order is None else min(order, len(others))
+        others.insert(place, ws)
+        for position, item in enumerate(others):
+            item.backlog_position = position
         ws.scheduled_date = new_ws_date
 
 
@@ -176,26 +235,22 @@ class ScheduleService:
                 .where(
                     WorkSession.user_id == auth_context.user.id,
                     WorkSession.scheduled_date.in_(data.dates),
-                    WorkSession.status == WorkSessionStatus.scheduled,
+                    # confirmed sessions stay on the calendar, read only
+                    WorkSession.status.in_([WorkSessionStatus.scheduled, WorkSessionStatus.completed]),
                     WorkSession.start_time != None,
                     WorkSession.end_time != None,
                     or_(WorkSession.goal_id == None, Goal.id != None)
                 )
             )
         ).all()
+        today = date.today()
+        targets = await milestone_targets_by_goal(self.session, [ws.goal_id for (ws, _, _) in result])
         grouped_by_date = defaultdict(idict)
         for (ws, g, m) in result:
             title, description, _ = _session_info(ws, g, m)
+            window = window_of(ws, g, targets.get(ws.goal_id, []), today)
             grouped_by_date[ws.scheduled_date]["scheduled_slots"].append(
-                UserScheduleSlotPublic(
-                    id=str(ws.id),
-                    day=ws.scheduled_date,
-                    start_time=ws.start_time,
-                    end_time=ws.end_time,
-                    title=title,
-                    description=description,
-                    detail=ws.detail
-                )
+                self._slot_public(ws, title, description, window)
             )
             grouped_by_date[ws.scheduled_date]["last_order_index"] += 1
 
@@ -255,24 +310,22 @@ class ScheduleService:
                 detail="Invalid user for this work session"
             )
 
-        if work_session.scheduled_date < date.today():
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Forecasting past sessions is not allowed"
-            )
-
-        # you can only book in advance, not forcasting
-        if work_session.scheduled_date < data.day:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Forecasting future sessions is not allowed"
-            )
-
         if work_session.status != WorkSessionStatus.pending:
-            print(work_session.status)
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Slot already scheduled"
+            )
+
+        # The slot goes on a day of the session's window, wherever the
+        # session sits in the backlog.
+        window = await load_window(self.session, work_session, date.today())
+        if not window.contains(data.day):
+            raise _not_in_window(window)
+
+        if data.start_time < utc_now() - timedelta(minutes=1):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Slot must be in the future"
             )
 
         title, description, min_duration = await self._load_session_info(work_session)
@@ -289,7 +342,9 @@ class ScheduleService:
                 detail="Slot already reserved"
             )
 
-        work_session.status = WorkSessionStatus.scheduled 
+        work_session.status = WorkSessionStatus.scheduled
+        work_session.scheduled_date = data.day
+        work_session.backlog_position = None
         work_session.start_time = data.start_time
         work_session.end_time = data.end_time
         work_session.detail = data.detail
@@ -298,15 +353,7 @@ class ScheduleService:
         # Create events for each step and chekin
         self.session.add_all(build_session_events(work_session, title))
 
-        return UserScheduleSlotPublic(
-            id=str(data.id),
-            day=data.day,
-            start_time=data.start_time,
-            end_time=data.end_time,
-            title=title,
-            description=description,
-            detail=data.detail
-        )
+        return self._slot_public(work_session, title, description, window)
 
     async def delete_slot(
         self,
@@ -395,17 +442,10 @@ class ScheduleService:
                 detail="Slot is locked"
             )
 
-        if work_session.scheduled_date < date.today():
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Forecasting past sessions is not allowed"
-            )
-
-        if work_session.scheduled_date < data.day:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Forecasting future sessions is not allowed"
-            )
+        # A booked slot moves only inside its window, earlier or later.
+        window = await load_window(self.session, work_session, date.today())
+        if not window.contains(data.day):
+            raise _not_in_window(window)
 
         # A slot that already started may still get a later end, but nothing
         # can be moved into the past.
@@ -433,21 +473,127 @@ class ScheduleService:
             )
 
         await cancel_session_events(self.session, work_session.id)
+        work_session.scheduled_date = data.day
         work_session.start_time = data.start_time
         work_session.end_time = data.end_time
         await self.session.flush()
 
         self.session.add_all(build_session_events(work_session, title))
 
+        return self._slot_public(work_session, title, description, window)
+
+    @staticmethod
+    def _slot_public(
+        ws: WorkSession,
+        title: str,
+        description: Optional[str],
+        window: Window
+    ) -> UserScheduleSlotPublic:
         return UserScheduleSlotPublic(
-            id=str(work_session.id),
-            day=data.day,
-            start_time=data.start_time,
-            end_time=data.end_time,
+            id=str(ws.id),
+            day=ws.scheduled_date,
+            start_time=ws.start_time,
+            end_time=ws.end_time,
             title=title,
             description=description,
-            detail=work_session.detail
+            detail=ws.detail,
+            standalone=ws.goal_id is None,
+            goal_id=str(ws.goal_id) if ws.goal_id else None,
+            window_start=window.start,
+            window_end=window.end,
+            confirmed_minutes=ws.confirmed_minutes
         )
+
+    async def sessions_to_confirm(
+        self,
+        auth_context: Optional[AuthContext]
+    ) -> list[SessionToConfirm]:
+        """Booked sessions that have started and can still be confirmed, oldest first."""
+        if not auth_context:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="User not logged in"
+            )
+        now = utc_now()
+        result = (
+            await self.session.exec(
+                select(WorkSession, Goal, Milestone)
+                .join(Goal, Goal.id == WorkSession.goal_id, isouter=True)
+                .join(Milestone, Milestone.id == WorkSession.milestone_id, isouter=True)
+                .where(
+                    WorkSession.user_id == auth_context.user.id,
+                    WorkSession.status == WorkSessionStatus.scheduled,
+                    WorkSession.start_time <= now,
+                    WorkSession.end_time >= now - CONFIRM_WINDOW,
+                )
+                .order_by(WorkSession.start_time)
+            )
+        ).all()
+        return [
+            SessionToConfirm(
+                id=str(ws.id),
+                title=_session_info(ws, g, m)[0],
+                standalone=ws.goal_id is None,
+                goal_id=str(ws.goal_id) if ws.goal_id else None,
+                start_time=ws.start_time,
+                end_time=ws.end_time,
+                planned_minutes=int((ws.end_time - ws.start_time).total_seconds() // 60),
+                confirm_until=ws.end_time + CONFIRM_WINDOW,
+            )
+            for (ws, g, m) in result
+        ]
+
+    async def confirm_session(
+        self,
+        ws_id: UUID,
+        data: SessionConfirm,
+        auth_context: Optional[AuthContext]
+    ) -> None:
+        """
+        Record what the user really worked. Possible from the slot's start
+        (stopping early is fine) until CONFIRM_WINDOW after its end, once.
+        Only confirmed minutes count as progress.
+        """
+        if not auth_context:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="User not logged in"
+            )
+        ws = (
+            await self.session.exec(
+                select(WorkSession).where(WorkSession.id == ws_id).with_for_update()
+            )
+        ).first()
+        if not ws or ws.user_id != auth_context.user.id:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="session not found"
+            )
+        if ws.status != WorkSessionStatus.scheduled or ws.start_time is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Only a booked session can be confirmed"
+            )
+        now = utc_now()
+        if now < ws.start_time:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="The session has not started yet"
+            )
+        if now > ws.end_time + CONFIRM_WINDOW:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Too late to confirm this session"
+            )
+
+        # Reminders still ahead (a check-in, the end) have nothing left to say.
+        await cancel_session_events(self.session, ws.id)
+        ws.confirmed_minutes = data.minutes
+        ws.confirmed_at = now
+        ws.status = WorkSessionStatus.completed
+        await self.session.flush()
+        if ws.goal_id:
+            await refresh_goal_success_rate(self.session, ws.goal_id)
 
     async def _load_session_info(self, ws: WorkSession) -> tuple[str, Optional[str], int]:
         goal = await self.session.get(Goal, ws.goal_id) if ws.goal_id else None
@@ -466,28 +612,14 @@ class ScheduleService:
                 detail="User not logged in"
             )
 
-        work_session = WorkSession(
+        work_session = await self.add_standalone(
             user_id=auth_context.user.id,
-            scheduled_date=data.date,
             title=data.title,
             description=data.description,
+            day=data.date,
             min_duration=data.min_duration,
-            status=WorkSessionStatus.pending
         )
-        self.session.add(work_session)
-        await self.session.flush()
-
-        order = (
-            await self.session.exec(
-                select(func.count())
-                .select_from(WorkSession)
-                .where(
-                    WorkSession.user_id == auth_context.user.id,
-                    WorkSession.scheduled_date == data.date,
-                    WorkSession.status == WorkSessionStatus.pending
-                )
-            )
-        ).one() - 1
+        order = work_session.backlog_position
 
         return WorkSessionPublic(
             id=str(work_session.id),
@@ -499,6 +631,39 @@ class ScheduleService:
             order=order,
             detail=None
         )
+
+    async def add_standalone(
+        self,
+        user_id: UUID,
+        title: str,
+        description: Optional[str],
+        day: date,
+        min_duration: int,
+    ) -> WorkSession:
+        """A new standalone session, last of its backlog day."""
+        last = (
+            await self.session.exec(
+                select(func.count())
+                .select_from(WorkSession)
+                .where(
+                    WorkSession.user_id == user_id,
+                    WorkSession.scheduled_date == day,
+                    WorkSession.status == WorkSessionStatus.pending
+                )
+            )
+        ).one()
+        work_session = WorkSession(
+            user_id=user_id,
+            scheduled_date=day,
+            title=title,
+            description=description,
+            min_duration=min_duration,
+            status=WorkSessionStatus.pending,
+            backlog_position=last,
+        )
+        self.session.add(work_session)
+        await self.session.flush()
+        return work_session
 
     async def delete_work_session(
         self,
@@ -547,6 +712,8 @@ class ScheduleService:
         event_ids = select(Event.id).where(Event.ws_id == work_session.id)
         await self.session.exec(delete(Notification).where(Notification.event_id.in_(event_ids)))
         await self.session.exec(delete(Event).where(Event.ws_id == work_session.id))
+        await self.session.exec(delete(TaskStep).where(TaskStep.ws_id == work_session.id))
+        await self.session.exec(delete(TaskResource).where(TaskResource.ws_id == work_session.id))
         await self.session.delete(work_session)
 
     async def _slot_overlap(

@@ -49,6 +49,7 @@ def _import_models() -> None:
     import app.models.milestone     # noqa: F401
     import app.models.event         # noqa: F401
     import app.models.notification  # noqa: F401
+    import app.models.task_item     # noqa: F401
 
 @contextmanager
 def get_session_sync() -> Generator[Session, None, None]:

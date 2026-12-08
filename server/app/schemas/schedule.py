@@ -44,6 +44,13 @@ class UserScheduleSlotPublic(BaseModel):
     title: str
     description: Optional[str]
     detail: Optional[str]
+    standalone: bool = False
+    goal_id: Optional[str] = None
+    # Days the slot may move to; window_end None means no end.
+    window_start: Optional[date] = None
+    window_end: Optional[date] = None
+    # Set once the user confirmed what they really did.
+    confirmed_minutes: Optional[int] = None
 
 class UserScheduleSlotBatch(BaseModel):
     last_order_index: int
@@ -58,6 +65,11 @@ class WorkSessionPublic(BaseModel):
     standalone: bool
     order: int
     detail: Optional[str]
+    goal_id: Optional[str] = None
+    # Days its slot may be booked on; window_end None means no end. A
+    # session left in the backlog outside its window can't be booked there.
+    window_start: Optional[date] = None
+    window_end: Optional[date] = None
 
 class WorkSessionBatch(BaseModel):
     last_order_index: int
@@ -89,5 +101,23 @@ class WorkSessionCreate(BaseModel):
         return day
 
 class WorkSessionMove(BaseModel):
+    """Put a pending session on any day from today on, at a place in that day."""
     id: UUID
     date: date
+    # Index among the day's other pending sessions; None puts it last.
+    order: Optional[int] = Field(default=None, ge=0)
+
+class SessionConfirm(BaseModel):
+    """What the user really worked on a session that has started. 0: not done."""
+    minutes: int = Field(ge=0, le=1440)
+
+class SessionToConfirm(BaseModel):
+    id: str
+    title: str
+    standalone: bool
+    goal_id: Optional[str]
+    start_time: datetime
+    end_time: datetime
+    planned_minutes: int
+    # Last moment the session can still be confirmed.
+    confirm_until: datetime
