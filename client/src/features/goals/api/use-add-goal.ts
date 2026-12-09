@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { client } from "@/lib/rpc";
 import { paths as apiPaths } from "@/config/api-paths";
-import { STORAGE_KEY } from "../constants";
 import type { GoalFormValues } from "../schemas";
 
 /** Backend schema UserGoalPublic (fields the client reads). */
@@ -16,7 +15,7 @@ export interface UserGoalPublic {
   deadline: string; // YYYY-MM-DD
 }
 
-/** POST /goal/add. Clears the saved draft and opens the goal list. */
+/** POST /goal/add, then opens the goal list. The form clears its draft on success. */
 export const useAddGoal = () => {
   const router = useRouter();
   return useMutation<UserGoalPublic, Error, GoalFormValues>({
@@ -26,7 +25,6 @@ export const useAddGoal = () => {
     },
     onSuccess: () => {
       toast.success("New Goal Created");
-      localStorage.removeItem(STORAGE_KEY);
       router.refresh();
       router.push("/goals");
     },

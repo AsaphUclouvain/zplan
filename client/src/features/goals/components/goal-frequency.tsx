@@ -53,7 +53,12 @@ export function GoalFrequencyCard({ title, description, isSelected, onClick }: G
 }
 
 function FrequencyDetail({ children }: { children: ReactNode }) {
-  return <div className="pl-4 border-l-2 border-primary my-1">{children}</div>;
+  return <div className="rounded-lg bg-muted/60 p-3 my-1">{children}</div>;
+}
+
+function FieldMessage({ message }: { message?: string }) {
+  if (!message) return null;
+  return <p className="text-xs font-medium text-destructive">{message}</p>;
 }
 
 function EveryNDaysInput() {
@@ -62,7 +67,7 @@ function EveryNDaysInput() {
     <Controller
       name="frequency_value"
       control={control}
-      render={({ field }) => (
+      render={({ field, fieldState }) => (
         <div className="space-y-2">
           <Label htmlFor="frequency_value">Every how many days?</Label>
           <Input
@@ -72,8 +77,11 @@ function EveryNDaysInput() {
             placeholder="e.g. 3"
             {...field}
             value={field.value ?? ""}
-            onChange={(e) => field.onChange(e.target.valueAsNumber || "")}
+            // An empty box is "no value", not "": a stray "" would fail the
+            // number check and block Next even after switching to another rhythm.
+            onChange={(e) => field.onChange(Number.isNaN(e.target.valueAsNumber) ? undefined : e.target.valueAsNumber)}
           />
+          <FieldMessage message={fieldState.error?.message} />
         </div>
       )}
     />
@@ -86,7 +94,7 @@ function IrregularDatesPicker() {
     <Controller
       name="list_dates"
       control={control}
-      render={({ field }) => {
+      render={({ field, fieldState }) => {
         const dates = (field.value ?? []).map((d) => new Date(d as Date | string));
         return (
           <div className="space-y-2">
@@ -115,6 +123,14 @@ function IrregularDatesPicker() {
                 ))}
               </div>
             )}
+            <FieldMessage
+              message={
+                fieldState.error?.message ??
+                (Array.isArray(fieldState.error)
+                  ? fieldState.error.find((e) => e?.message)?.message
+                  : undefined)
+              }
+            />
           </div>
         );
       }}

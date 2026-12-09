@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_SESSION_MINUTES, MIN_SESSION_MINUTES } from "./constants";
 
 /** Midnight of the same local day, as a timestamp. */
 const dayOf = (d: Date): number => new Date(d).setHours(0, 0, 0, 0);
@@ -18,18 +19,30 @@ export function hasAtLeastOneWorkDayBetween(from: Date, to: Date, workDays: Set<
 }
 
 export const milestoneSchema = z.object({
-  description: z.string().min(1, "Description is required"),
-  target_date: z.coerce.date({ error: "Target date is required" }),
+  description: z.string().trim().min(1, "Describe this milestone").max(500, "Keep it under 500 characters"),
+  target_date: z.coerce.date({ error: "Pick a target date" }),
 });
 
 const goalFields = z.object({
-  description: z.string().min(1, "La description est requise"),
-  start_date: z.coerce.date({ error: "start date is required" }),
-  deadline: z.coerce.date({ error: "deadline is required" }),
-  frequency: z.enum(FREQUENCIES),
-  frequency_value: z.number().min(1).optional(),
+  description: z
+    .string()
+    .trim()
+    .min(1, "Describe your goal")
+    .max(500, "Keep it under 500 characters"),
+  start_date: z.coerce.date({ error: "Pick a start date" }),
+  deadline: z.coerce.date({ error: "Pick a deadline" }),
+  frequency: z.enum(FREQUENCIES, { error: "Pick a rhythm" }),
+  frequency_value: z
+    .number({ error: "Enter a number of days" })
+    .int("Use a whole number of days")
+    .min(1, "At least every 1 day")
+    .optional(),
   list_dates: z.array(z.coerce.date()).optional(),
-  min_session_duration: z.number().min(1),
+  min_session_duration: z
+    .number({ error: "Choose how long a session lasts" })
+    .int("Use whole minutes")
+    .min(MIN_SESSION_MINUTES, `A session lasts at least ${MIN_SESSION_MINUTES} minutes`)
+    .max(MAX_SESSION_MINUTES, `A session lasts at most ${MAX_SESSION_MINUTES / 60} hours`),
   milestones: z.array(milestoneSchema).optional(),
 });
 
@@ -58,7 +71,7 @@ function checkListDates(data: GoalValues, ctx: z.RefinementCtx) {
     if (day < start || day > end) {
       ctx.addIssue({
         code: "custom",
-        message: "Date from list dates must be between start date and deadline",
+        message: "Every day must be between the start date and the deadline",
         path: ["list_dates", index],
       });
     }
@@ -108,15 +121,15 @@ export const goalAddSchema = goalFields
     path: ["start_date"],
   })
   .refine((data) => data.start_date <= data.deadline, {
-    message: "Deadline must be higher or equal to start date",
+    message: "The deadline can't be before the start date",
     path: ["deadline"],
   })
   .refine((data) => data.frequency !== "irregular" || (data.list_dates?.length ?? 0) > 0, {
-    message: "List of dates cannot be empty for irregular frequency",
+    message: "Pick at least one day",
     path: ["list_dates"],
   })
   .refine((data) => data.frequency !== "n_days" || Boolean(data.frequency_value), {
-    message: "Frequency value is required for n_days frequency",
+    message: "Enter a number of days",
     path: ["frequency_value"],
   })
   .superRefine(checkListDates)

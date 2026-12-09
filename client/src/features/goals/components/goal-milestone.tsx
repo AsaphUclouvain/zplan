@@ -81,12 +81,9 @@ export function GoalMilestone({ setIndex }: { setIndex: (i: number) => void }) {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-lg font-medium">Goal Milestones</h3>
-          <p className="text-sm text-muted-foreground">
-            Add milestones to break down your goal into manageable steps.
-          </p>
-        </div>
+        <p className="text-sm text-muted-foreground">
+          Optional: break your goal into steps with their own dates.
+        </p>
         <Button
           type="button"
           variant="outline"

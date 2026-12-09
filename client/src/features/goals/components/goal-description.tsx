@@ -1,7 +1,7 @@
 "use client";
 
 import { Controller, useFormContext } from "react-hook-form";
-import { Field, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { useGoalStep } from "../hooks/use-goal-step";
 import type { GoalFormInput } from "../schemas";
@@ -18,18 +18,20 @@ export function GoalDescription({ setIndex }: { setIndex: (i: number) => void })
       <Controller
         name="description"
         control={control}
-        render={({ field }) => (
+        render={({ field, fieldState }) => (
           <FieldGroup>
             <FieldSet>
               <FieldGroup>
                 <Field>
-                  <FieldLabel htmlFor="description">Describe your goal in few words</FieldLabel>
+                  <FieldLabel htmlFor="goal-description">Describe your goal in a few words</FieldLabel>
                   <Textarea
                     {...field}
                     id="goal-description"
-                    placeholder="Description de l'objectif"
+                    placeholder="e.g. Finish the NeetCode 150 list"
+                    aria-invalid={fieldState.invalid}
                     className="resize-none"
                   />
+                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
               </FieldGroup>
             </FieldSet>

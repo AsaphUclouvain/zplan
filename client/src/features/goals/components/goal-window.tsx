@@ -1,7 +1,7 @@
 "use client";
 
 import { Controller, useFormContext } from "react-hook-form";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { useGoalStep } from "../hooks/use-goal-step";
 import type { GoalFormInput } from "../schemas";
 import { DatePicker } from "./date-picker";
@@ -25,7 +25,7 @@ export function GoalWindow({ setIndex }: { setIndex: (i: number) => void }) {
           key={name}
           name={name}
           control={control}
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <FieldGroup>
               <Field>
                 <FieldLabel>{label}</FieldLabel>
@@ -35,6 +35,7 @@ export function GoalWindow({ setIndex }: { setIndex: (i: number) => void }) {
                   placeholder={placeholder}
                   className="w-[212px] justify-between"
                 />
+                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
               </Field>
             </FieldGroup>
           )}
