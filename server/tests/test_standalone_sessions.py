@@ -134,3 +134,29 @@ async def test_another_users_session_is_not_deleted(make_client):
 
     assert res.status_code == 401
     assert len(await _backlog(owner)) == 1
+
+
+async def _backlog_ids(client):
+    """Ids in the backlog for today and tomorrow (a slot can cross midnight)."""
+    today = utc_now().date()
+    days = [today.isoformat(), (today + timedelta(days=1)).isoformat()]
+    res = await client.post(BACKLOG, json={"dates": days})
+    assert res.status_code == 200, res.text
+    return {ws["id"] for batch in res.json() for ws in batch["work_sessions"]}
+
+
+async def test_a_booked_session_leaves_the_backlog_until_its_slot_is_cancelled(make_client):
+    client = await make_client()
+    await register(client)
+    goal_ws = str(await pending_work_session(await me(client), utc_now().date()))
+    own_ws = (await client.post(ADD, json=_add_body())).json()["id"]
+    assert await _backlog_ids(client) == {goal_ws, own_ws}
+
+    for ws_id, start_in in ((goal_ws, 30), (own_ws, 120)):
+        res = await client.post(SLOT, json=slot_body(ws_id, timedelta(minutes=start_in), timedelta(minutes=60)))
+        assert res.status_code == 201, res.text
+    assert await _backlog_ids(client) == set()
+
+    cancelled = await client.delete(f"/api/v1/schedule/slot/delete/{own_ws}")
+    assert cancelled.status_code == 204, cancelled.text
+    assert await _backlog_ids(client) == {own_ws}

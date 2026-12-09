@@ -151,8 +151,8 @@
   width: 100%;
   border-radius: 8px;
   background: #fff;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--accent-c);
+  /* Kind shown by an even tint all round, never a one-sided accent stripe. */
+  border: 1px solid color-mix(in srgb, var(--accent-c) 35%, var(--line));
   cursor: grab;
   overflow: hidden;
   box-sizing: border-box;
@@ -161,7 +161,8 @@
 }
 
 .workSessionTask {
-  border-left-color: var(--task);
+  border-color: color-mix(in srgb, var(--task) 40%, var(--line));
+  background: color-mix(in srgb, var(--task) 6%, #fff);
 }
 
 .workSession:hover {

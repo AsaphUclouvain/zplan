@@ -2,6 +2,7 @@ import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { client } from "@/lib/rpc";
 import { paths as apiPaths } from "@/config/api-paths";
+import type { WorkSessionBatch } from "./use-backlog";
 
 /** Aligné sur le schéma backend UserScheduleSlotPublic. */
 export interface UserScheduleSlotPublic {
@@ -61,7 +62,19 @@ export const useCreateSlot = () => {
       );
       return data;
     },
-    onSuccess: () => {
+    onSuccess: (_data, slot) => {
+      // A booked session is no longer in the backlog (the API only returns
+      // pending, unbooked sessions). Drop it from every cached backlog at
+      // once, then refetch; cancelling the slot puts it back (useDeleteSlot).
+      queryClient.setQueriesData<WorkSessionBatch[]>({ queryKey: ["backlog"] }, (batches) =>
+        batches
+          ?.map((batch) => ({
+            ...batch,
+            work_sessions: batch.work_sessions.filter((ws) => ws.id !== slot.id),
+          }))
+          .filter((batch) => batch.work_sessions.length > 0)
+      );
+      queryClient.invalidateQueries({ queryKey: ["backlog"] });
       queryClient.invalidateQueries({ queryKey: ["schedule", "slots"] });
     },
   });
