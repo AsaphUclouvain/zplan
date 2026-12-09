@@ -1,0 +1,139 @@
+# Z Plan: decisions
+
+> This file is updated with each new decision. Every entry says what was decided, why, and which alternatives were rejected. When code and this file disagree, fix one of them in the same commit.
+
+Dates are when the decision landed in code or was settled in discussion. Newest topics are not always last: entries are grouped by area.
+
+---
+
+## Product and scope
+
+### D1. Finish the free tier before any paid AI feature
+- **What:** the free planning tier (goals, milestones, tasks, backlog, calendar, progress pages and graphs, notifications, visual polish) is completed and reliable before any premium AI feature is built.
+- **Why:** the free tier is the core of the product and the part people use every day. AI planning on top of an unreliable scheduler would multiply its bugs. A complete free tier is also what gets shown in a portfolio or an interview.
+- **Rejected:** building the AI planner in parallel with the free tier; shipping a thin free tier as a funnel to paid features.
+- **When:** November 2026, confirmed 8 December 2026.
+
+### D2. Planning respects capacity and never punishes
+- **What:** plans account for capacity, health, sleep, habits, energy, deadlines and experience. When the user falls behind, Z Plan offers recovery options and, sometimes, a goal recalibration the user approves. It does not nag and does not pile missed work onto the next day.
+- **Why:** guilt and overload make people abandon plans. A plan that adapts keeps working after a bad day.
+- **Rejected:** automatic rescheduling that ignores the user's circumstances; repeated reminders and guilt-inducing prompts; rigid schemas and static questionnaires for the future AI profile.
+- **When:** November 2026.
+
+## Tasks
+
+### D3. Adding a task opens its own detail page
+- **What:** creating a standalone task opens a dedicated page (`/tasks/new`, then the task's page) with a title, a description, steps to tick, and resources (a name and an optional http(s) link).
+- **Why:** a task should hold everything needed to do it, not just a name in a list.
+- **Rejected:** a small modal or an inline row with only a title.
+- **When:** 8 December 2026 (`32cb174`, `5803867`).
+
+### D4. A task's progress comes from its steps, not from a separate status
+- **What:** the task page shows progress as completed steps over all steps (for example 3/5 and a progress bar). There is no separate status field for the user to set on a task.
+- **Why:** the user asked why a task would need a status when completed steps already show how far it has gone. Two sources for the same fact can disagree.
+- **Rejected:** a manual To do / In progress / Done status on each task.
+- **Note:** the work session behind a task still has a scheduling lifecycle (`pending`, `scheduled`, `in_progress`, `completed`). That says where it is on the calendar, not how much of the work is done.
+- **When:** 8 December 2026.
+
+## Backlog and calendar
+
+### D5. Backlog: free reordering. Calendar: only inside the session's window
+- **What:** in the backlog, any pending session can be dragged to any day from today on, in any order (`backlog_position`). Once a session is booked on the calendar, it can only be booked or moved to days inside its window. A goal session's window is its milestone's stretch (the day after the previous milestone's target up to its own target), or after the last milestone up to the goal's deadline. A standalone task's window has no end. The API refuses a booking or move outside the window, and the calendar dims the other days while dragging.
+- **Why:** the backlog is a to-do list and should be easy to rearrange. The calendar carries the capacity assumptions: if a milestone's sessions could slide past its target, the plan's capacity numbers would stop meaning anything.
+- **Rejected:** the old rule that a scheduled task could not move backward at all; the same restriction on the backlog; no restriction anywhere.
+- **When:** 8 December 2026 (`32cb174`, `5803867`; `server/app/services/session_window.py`).
+
+### D6. A booked session leaves the backlog at once
+- **What:** booking a session removes it from every cached backlog right away. Cancelling the slot brings it back.
+- **Why:** the user saw scheduled tasks stay on the board until the start was cancelled. A task should be in one place at a time.
+- **Rejected:** waiting for a later refetch to hide it.
+- **When:** 9 December 2026 (`f6b7445`).
+
+### D7. On touch screens, tap books and press-and-hold (0.35 s) drags
+- **What:** a quick tap on an empty time books one 15-minute step, like a mouse click, with the same past and overlap rules. Pressing and holding for 350 ms drags out a longer range or moves an existing slot (`TOUCH_HOLD_MS = 350`).
+- **Why:** the calendar library only selects on touch after a one-second long press, so a tap did nothing on phones. A short hold keeps dragging possible without stealing the scroll gesture.
+- **Rejected:** the library's default one-second long press; dragging on a plain touch (it conflicts with scrolling).
+- **Caveat:** tested on an emulated phone, not yet on a real one.
+- **When:** 8 December 2026 (`34f0530`).
+
+### D8. Only confirmed time counts as progress
+- **What:** after a session, the user confirms the minutes they really worked. Goal progress and hours per day come from confirmed minutes, not from booked time.
+- **Why:** booked time is a plan, not work done. Progress graphs should show what happened.
+- **Rejected:** counting every booked or started session as done.
+- **When:** 8 December 2026 (`32cb174`).
+
+### D9. Goals have a minimum session length
+- **What:** the add-goal flow has a Sessions step that sets `min_session_duration` (5 minutes to 8 hours). A slot shorter than that is refused.
+- **Why:** some work is not worth starting in a 10-minute gap. The scheduler needs to know the smallest useful block.
+- **Rejected:** one global minimum for every goal.
+- **When:** 9 December 2026 (`388df47`).
+
+## Forms
+
+### D10. Drafts are kept until the form is submitted or cancelled, then cleared
+- **What:** the add-goal form saves its draft in localStorage so a reload resumes where the user was. Submitting a goal, or confirming Cancel, clears the draft and the step progress. Cancel asks first.
+- **Why:** a half-filled form should survive a reload, but a finished or abandoned one should not come back the next time.
+- **Rejected:** no draft at all; keeping the draft after submit.
+- **When:** 9 December 2026 (`388df47`).
+
+### D11. URL query parameters take priority over saved local data
+- **What:** when the URL and localStorage disagree about what a page should show, the URL wins.
+- **Why:** a link is what the user just clicked, so it is the newest intent. Old local data must not override it.
+- **Rejected:** letting a stale draft override the link.
+- **When:** December 2026.
+
+## Data and notifications
+
+### D12. PostgreSQL is the source of truth; Redis is a rebuildable layer for notifications
+- **What:** every goal, session, event and notification is written to PostgreSQL first (Neon on the preview). Redis only holds the notification dispatch queue (sorted sets, in-flight claims) and the live push. A reconciler rebuilds and requeues Redis state from PostgreSQL.
+- **Why:** losing Redis must never lose data. Keeping it rebuildable means a free Redis instance with no persistence guarantees is acceptable.
+- **Rejected:** Redis as a primary store; a single store with polling for notifications.
+- **When:** August 2026 (design), deployed 8 December 2026 (`5861490`).
+
+### D13. Notification pipeline: promotion, atomic dispatch, retries, fan-out, reconciliation
+- **What:** due events are promoted into Redis, claimed atomically (Lua scripts) so one event is sent once, retried on failure, fanned out to the user's open connections (SSE), and swept by a reconciler for stale claims.
+- **Why:** reminders must arrive once, even when a worker crashes mid-send.
+- **Rejected:** a plain cron that sends whatever is due, which double-sends after a crash.
+- **When:** August to November 2026.
+
+## Authentication
+
+### D14. Google sign-in goes through the web app's hostname
+- **What:** the browser only talks to `zplan-web`, which forwards `/api/v1` to `zplan-api`. Google's callback is `https://zplan-web.onrender.com/api/v1/auth/google/callback`. The API checks the code with Google, creates the session and sets the cookies, which land on the web app's own site.
+- **Why:** two `*.onrender.com` hosts are different sites, so the browser would drop `SameSite=Lax` cookies set by the API host. Going through the web host keeps the cookies first-party.
+- **Rejected:** the callback on `zplan-api.onrender.com` (works, but the session cookie ends up on the wrong site and is fragile); `SameSite=None` cookies across sites.
+- **When:** 8 December 2026 (`fadd9a0`, `render.yaml`).
+
+### D15. After signing in, the user lands on the page they asked for
+- **What:** a protected page redirects to `/sign-in?continue=<path>`. Email sign-in, Google sign-in and sign-up all carry that path and return to it. Only same-site paths are accepted, checked in both the browser and the API. Signed-in visits to `/sign-in` or `/sign-up` go straight to the target. The top-right Sign up / Sign in button is a plain link that keeps `?continue`.
+- **Why:** sending people to the home page after sign-in loses their place. The double check prevents open redirects.
+- **Rejected:** always redirecting to `/`; trusting any `continue` value.
+- **When:** 9 December 2026 (`c5896d3`).
+
+### D16. Access token in an httpOnly cookie, one shared refresh
+- **What:** the access token lives in an httpOnly cookie, never in JavaScript. On a 401, the axios interceptor retries each request once, and concurrent 401s share a single `/auth/refresh` call.
+- **Why:** an httpOnly cookie can't be read by injected scripts. One shared refresh avoids a storm of refresh calls.
+- **Rejected:** a token in localStorage with an Authorization header.
+- **When:** November 2026 (`077e4c2`).
+
+## Deployment and workflow
+
+### D17. Preview on Render's free plan with Neon
+- **What:** `zplan-api` (Docker), `zplan-web` (Node) and `zplan-redis` (Key Value), all free and in Frankfurt, built from `feat/free-tier`. PostgreSQL is on Neon. Secrets are typed into Render's Environment tab; only `.env.example` is in Git.
+- **Why:** free, close to Belgium, and enough for a preview.
+- **Rejected:** paid hosting before the free tier is done; committing a `.env` file or sending secrets as files.
+- **When:** 8 December 2026 (`5861490`).
+
+### D18. One long-lived review branch; `main` is touched only by the owner
+- **What:** all work collects on one branch, `feat/free-tier` (the "ghost of main"), which also feeds the live preview. The owner reviews and merges it into `main`. After a merge, a new ghost branch starts from `main`.
+- **Why:** one branch is easy to review and test live. Changes scattered across many branches are hard to track.
+- **Rejected:** one branch per change; pushing to `main` directly.
+- **When:** 8 to 9 December 2026.
+
+## Look
+
+### D19. No thick accent border on only the left side of a card or section
+- **What:** cards and sections don't use a thick coloured stripe down their left edge. Ordinary borders are fine.
+- **Why:** the owner's design preference; it looks like a generic template.
+- **Rejected:** left accent stripes on session cards (removed in `f6b7445`).
+- **When:** 9 December 2026.
