@@ -9,6 +9,7 @@ from app.core.redis import get_redis, get_refresh_token_sha
 from app.core.redis_keys import refresh_family, refresh_active, refresh_used
 from app.core.config import settings
 from app.core.security import create_refresh_token, create_access_token, AuthContext, hash_password, verify_password, decode_refresh_token
+from app.services.oauth import safe_continue_path
 from app.core.refresh_token import create_refresh_session, invalidate_refresh_family, invalidate_refresh_token
 from app.models.user import User
 
@@ -40,7 +41,8 @@ class AuthService:
             )
 
         access_token, refresh_token, _, _ = await create_refresh_session(str(user.id))
-        redirect_url = data.continue_url or "/home"
+        # Only a path on our own site: never an open redirect.
+        redirect_url = safe_continue_path(data.continue_url)
         return self._build_response(
             user=user,
             redirect_url=redirect_url,
@@ -82,7 +84,8 @@ class AuthService:
         await self.session.refresh(user)
 
         access_token, refresh_token, _, _ = await create_refresh_session(str(user.id))
-        redirect_url = data.continue_url or "/home"
+        # Only a path on our own site: never an open redirect.
+        redirect_url = safe_continue_path(data.continue_url)
         return self._build_response(
             user=user,
             redirect_url=redirect_url,

@@ -15,7 +15,8 @@ export interface AuthResponse {
   user: CurrentUser;
 }
 
-export type LoginData = z.infer<typeof loginSchema>;
-export type RegisterData = z.infer<typeof registerSchema>;
+/** Login and register bodies also carry the page to return to (backend continue_url). */
+export type LoginData = z.infer<typeof loginSchema> & { continue_url?: string };
+export type RegisterData = z.infer<typeof registerSchema> & { continue_url?: string };
 
 export const currentUserKey = ["current"] as const;

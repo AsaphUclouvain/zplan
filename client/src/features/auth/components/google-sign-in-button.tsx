@@ -15,9 +15,11 @@ export const googleSignInHref = (continueUrl = "/") =>
 interface GoogleSignInButtonProps {
   label: string;
   disabled?: boolean;
+  /** The page to open once signed in. */
+  continuePath?: string;
 }
 
-export function GoogleSignInButton({ label, disabled }: GoogleSignInButtonProps) {
+export function GoogleSignInButton({ label, disabled, continuePath = "/" }: GoogleSignInButtonProps) {
   const [leaving, setLeaving] = useState(false);
 
   return (
@@ -29,7 +31,7 @@ export function GoogleSignInButton({ label, disabled }: GoogleSignInButtonProps)
       aria-disabled={disabled || leaving}
     >
       <a
-        href={googleSignInHref()}
+        href={googleSignInHref(continuePath)}
         onClick={(event) => {
           if (disabled || leaving) {
             event.preventDefault();

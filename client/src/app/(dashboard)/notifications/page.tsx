@@ -1,12 +1,9 @@
-import { redirect } from "next/navigation";
-import { getCurrent } from "@/features/auth/queries";
+import { requireUser } from "@/features/auth/require-user";
 import { NotificationList } from "@/features/notifications/components/notification-list";
 
 
 const NotificationsPage = async () => {
-    const user = await getCurrent();
-
-    if (!user) redirect("/sign-in");
+    await requireUser();
 
     return (
         <div>

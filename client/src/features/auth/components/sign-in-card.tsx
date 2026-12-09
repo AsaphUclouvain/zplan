@@ -23,10 +23,17 @@ import {
 } from "@/components/ui/field"
 import { loginSchema } from "../schemas";
 import { useLogin } from "../api/use-login";
+import { authPageHref } from "@/lib/continue-path";
 
 
 
-export function SignInCard({ googleError }: { googleError?: string }) {
+interface SignInCardProps {
+  googleError?: string;
+  /** The page to open once signed in. */
+  continuePath: string;
+}
+
+export function SignInCard({ googleError, continuePath }: SignInCardProps) {
     const { mutate, isPending } = useLogin();
 
     const form = useForm<z.infer<typeof loginSchema>>({
@@ -39,7 +46,7 @@ export function SignInCard({ googleError }: { googleError?: string }) {
     })
 
     const onSubmit = (values: z.infer<typeof loginSchema>) => {
-      mutate(values, {
+      mutate({ ...values, continue_url: continuePath }, {
           onError: () => {
             form.reset({
               email: form.getValues("email"),
@@ -121,7 +128,7 @@ export function SignInCard({ googleError }: { googleError?: string }) {
         {googleError && (
           <p role="alert" className="mb-3 text-center text-sm text-destructive">{googleError}</p>
         )}
-        <GoogleSignInButton label="Continue with Google" disabled={isPending} />
+        <GoogleSignInButton label="Continue with Google" disabled={isPending} continuePath={continuePath} />
       </CardContent>
       <div className="px-7">
         <DottedSeparator />
@@ -129,7 +136,7 @@ export function SignInCard({ googleError }: { googleError?: string }) {
       <CardFooter className="p-7 flex items-center justify-center">
         <p>
           Don&apos;t have an account?
-          <Link href="/sign-up">
+          <Link href={authPageHref("/sign-up", continuePath)}>
             <span className="text-primary">&nbsp;Sign Up</span>
           </Link>
         </p>

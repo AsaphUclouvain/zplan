@@ -24,10 +24,17 @@ import { GoogleSignInButton } from "./google-sign-in-button";
 import { DottedSeparator } from "@/components/dotted-separator"
 import { registerSchema } from "../schemas"
 import { useRegister } from "../api/use-register"
+import { authPageHref } from "@/lib/continue-path"
 
 
 
-export function SignUpCard({ googleError }: { googleError?: string }) {
+interface SignUpCardProps {
+  googleError?: string;
+  /** The page to open once signed up. */
+  continuePath: string;
+}
+
+export function SignUpCard({ googleError, continuePath }: SignUpCardProps) {
     const { mutate, isPending } = useRegister();
     const form = useForm<z.infer<typeof registerSchema>>({
           resolver: zodResolver(registerSchema),
@@ -40,7 +47,7 @@ export function SignUpCard({ googleError }: { googleError?: string }) {
       })
 
     const onSubmit = (values: z.infer<typeof registerSchema>) => {
-          mutate(values);
+          mutate({ ...values, continue_url: continuePath });
     }
   
   return (
@@ -148,7 +155,7 @@ export function SignUpCard({ googleError }: { googleError?: string }) {
         {googleError && (
           <p role="alert" className="mb-3 text-center text-sm text-destructive">{googleError}</p>
         )}
-        <GoogleSignInButton label="Sign up with Google" disabled={isPending} />
+        <GoogleSignInButton label="Sign up with Google" disabled={isPending} continuePath={continuePath} />
       </CardContent>
       <div className="px-7">
         <DottedSeparator />
@@ -156,7 +163,7 @@ export function SignUpCard({ googleError }: { googleError?: string }) {
       <CardFooter className="p-7 flex items-center justify-center">
         <p>
           Already have an account?
-          <Link href="/sign-in">
+          <Link href={authPageHref("/sign-in", continuePath)}>
             <span className="text-primary">&nbsp;Sign In</span>
           </Link>
         </p>

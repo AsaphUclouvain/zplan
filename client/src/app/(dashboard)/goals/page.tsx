@@ -1,13 +1,10 @@
 import { GoalAddButton } from "@/features/goals/components/goal-add-button" 
 import { GoalListItem } from "@/features/goals/components/goal-list-item"
-import { redirect } from "next/navigation";
-import { getCurrent } from "@/features/auth/queries";
+import { requireUser } from "@/features/auth/require-user";
 
 
 const GoalPage = async () => {
-    const user = await getCurrent();
-
-    if (!user) redirect("/sign-in");
+    await requireUser();
 
     return (
         <div className="flex flex-col gap-4">
