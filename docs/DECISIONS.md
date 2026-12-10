@@ -142,40 +142,40 @@ Dates are when the decision landed in code or was settled in discussion. Newest 
 - **What:** the whole app moves to one look: a near-white grey canvas with the sidebar on it, each page on one white panel beside it, ink text, a single deep teal accent (`--primary`), Geist at 13–14 px, sentence-case labels, hairline borders and very soft shadows. References, without copying any of them: Linear (panel layout, density, restraint), Things 3 (round step checkboxes, quiet empty states), Sunsama (day columns in the backlog), Notion Calendar and Motion (time grid, today marker, coloured blocks), Todoist (goal shortcuts in the sidebar).
 - **Why:** the owner asked for Z Plan to be as polished as those services. The old theme mixed square, uppercase, letter-spaced labels with amber gradients and grey boxes, which read as a template rather than a product.
 - **Rejected:** a dark theme first (the light one is what most planners lead with, and dark can follow from the same tokens); copying one app's look wholesale; a second accent colour for actions.
-- **When:** 10 December 2026 (redesign commit on `feat/free-tier`).
+- **When:** 10 December 2026 (commit a7e2b9b on `feat/free-tier`).
 
 ### D21. Each goal has its own colour, picked from its id
 - **What:** eight hues (`--goal-1` to `--goal-8`) in `globals.css`. `lib/goal-color.ts` hashes a goal's id to one of them; the same colour marks the goal in the sidebar, its sessions in the backlog and the calendar, its ring and its progress chart. A standalone task has no goal and is neutral grey.
 - **Why:** colour is how Motion, Notion Calendar and Todoist let you read a week at a glance. Picking it from the id needs no database column and no migration, and it never changes for a goal.
 - **Rejected:** a `color` column the user chooses (more UI and a migration; can come later and override the hash); one colour for everything (the calendar becomes unreadable with several goals).
-- **When:** 10 December 2026.
+- **When:** 10 December 2026 (a7e2b9b).
 
 ### D22. Home is a day planner, not a stats page
 - **What:** Home opens with the date, a greeting and the day's total, then four figures in one strip (done in the last 7 days with the change against the week before, booked in the next 7 days, sessions done, sessions kept), then today's sessions on a timeline, hours per day, sessions to confirm and the goals with their rings.
 - **Why:** the first question a planner answers is "what do I do today?", as in Sunsama and Things' Today. The figures stay, but below the day. The date and greeting are rendered in the browser only, because the server's time zone is not the user's.
 - **Rejected:** keeping the old stack of four separate cards with uppercase titles; a separate Today page.
-- **When:** 10 December 2026.
+- **When:** 10 December 2026 (a7e2b9b).
 
 ### D23. A goal's page shows plan against done, and a milestone timeline
 - **What:** the goal page has a breadcrumb, a header with its colour, an "On track?" chart (cumulative planned hours dashed, confirmed hours filled in the goal's colour, a "Today" line and a "behind plan / on plan" pill), the next sessions, and a side column with a ring, the facts (deadline, minimum session, sessions done) and the milestones as a vertical timeline with the current one marked "Now".
 - **Why:** like Linear's cycle chart, one picture says whether the goal is on track. The timeline shows where you are in the goal without reading dates.
 - **Rejected:** a plain progress bar only; a burndown going down to zero (harder to read when the plan changes).
-- **When:** 10 December 2026.
+- **When:** 10 December 2026 (a7e2b9b).
 
 ### D24. Backlog as day columns, calendar on a scrolling time grid
 - **What:** the backlog is one white board with open day columns split by hairlines (no grey boxes), today's date in an accent circle, white session cards with the goal's dot, and a dashed square for a task. The calendar repaints FullCalendar's classic theme through its `--fc-classic-*` variables, puts the title on the left, opens on 7:30, scrolls inside a frame the height of the screen, and shows soft blocks in the goal's colour. Every behaviour stays as it was: free reordering in the backlog, the movement window for scheduled sessions, tap to book and press-and-hold to drag on touch.
 - **Why:** Sunsama's columns make a week of work easy to scan; Notion Calendar's grid opens on the working day instead of midnight. Restyling through the theme's own variables keeps the calendar's logic untouched.
 - **Rejected:** replacing FullCalendar with a custom grid (risk to the drag and window rules for no visible gain); a 24-hour page that scrolls with the whole window.
-- **When:** 10 December 2026.
+- **When:** 10 December 2026 (a7e2b9b).
 
 ### D25. Shared building blocks for every page
 - **What:** new shared components: `PageHeader` and `SectionLabel`, `EmptyState` (an icon, one line, an optional action), `ProgressRing` (in the goal's colour), and `Logo` (an SVG mark, also the favicon). The `components/ui` primitives (button, input, card, badge, select, dialog and the rest) were restyled once, so every page picks the look up from them.
 - **Why:** one change in a root component shows everywhere, and pages stay short.
 - **Rejected:** styling each page by hand; keeping the old raster favicon and image logo.
-- **When:** 10 December 2026.
+- **When:** 10 December 2026 (a7e2b9b).
 
 ### D26. Sign-in and the Add Goal flow are focused pages
 - **What:** sign-in and sign-up are one column (Google first, then email) beside a panel that shows a sample week in Z Plan; the panel hides on phones. The Add Goal flow sits on the grey canvas with only the logo, in one white card with a segmented step bar, "Step n of 6" above the title, and the buttons in the card's footer. Frequency choices are radio cards.
 - **Why:** a first visit should show what the app does; a multi-step form reads best without the sidebar around it.
 - **Rejected:** a marketing landing page (not needed for the free tier yet); keeping the separate unstyled step pages.
-- **When:** 10 December 2026.
+- **When:** 10 December 2026 (a7e2b9b).
