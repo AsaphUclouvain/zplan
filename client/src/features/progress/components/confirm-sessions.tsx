@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { CheckIcon, XIcon } from "lucide-react";
+import { CheckCheckIcon, CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { EmptyState } from "@/components/empty-state";
 import { errorDetail } from "@/lib/errors";
 import { formatMinutes } from "@/lib/dates";
+import { goalStyle } from "@/lib/goal-color";
 import { useConfirmSession, useSessionsToConfirm, type SessionToConfirm } from "../api/use-progress";
 
 function when(s: SessionToConfirm): string {
@@ -33,16 +35,18 @@ function ConfirmRow({ session }: { session: SessionToConfirm }) {
     );
 
   return (
-    <li className="flex flex-col gap-3 rounded-lg border bg-white p-3 sm:flex-row sm:items-center">
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{session.title}</p>
-        <p className="text-xs text-muted-foreground">
-          {when(session)} · planned {formatMinutes(session.planned_minutes)}
-        </p>
+    <li className="flex flex-col gap-2.5 py-3 first:pt-0 last:pb-0" style={goalStyle(session.goal_id)}>
+      <div className="flex min-w-0 items-start gap-2.5">
+        <span className="goal-dot mt-1.5 size-2 shrink-0 rounded-full" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-medium">{session.title}</p>
+          <p className="tabular text-xs text-muted-foreground">
+            {when(session)} · planned {formatMinutes(session.planned_minutes)}
+          </p>
+        </div>
       </div>
-      <div className="flex items-center gap-2">
-        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          Worked
+      <div className="flex items-center gap-1.5 pl-4.5">
+        <div className="relative">
           <Input
             aria-label={`Minutes worked on ${session.title}`}
             type="number"
@@ -50,15 +54,15 @@ function ConfirmRow({ session }: { session: SessionToConfirm }) {
             max={1440}
             value={minutes}
             onChange={(e) => setMinutes(e.target.value)}
-            className="h-8 w-20"
+            className="tabular h-8 w-24 pr-10"
           />
-          min
-        </label>
+          <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-subtle-foreground">min</span>
+        </div>
         <Button size="sm" disabled={!valid || confirm.isPending} onClick={() => send(value)}>
-          <CheckIcon className="size-4" /> Confirm
+          <CheckIcon /> Confirm
         </Button>
         <Button size="sm" variant="ghost" disabled={confirm.isPending} onClick={() => send(0)} title="I didn't do it">
-          <XIcon className="size-4" /> Skipped
+          Skipped
         </Button>
       </div>
     </li>
@@ -69,12 +73,12 @@ function ConfirmRow({ session }: { session: SessionToConfirm }) {
 export function ConfirmSessions() {
   const { data, isLoading } = useSessionsToConfirm();
 
-  if (isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (isLoading) return <div className="h-16 animate-pulse rounded-lg bg-muted" />;
   if (!data?.length) {
-    return <p className="text-sm text-muted-foreground">Nothing to confirm. Sessions show up here once they start.</p>;
+    return <EmptyState icon={CheckCheckIcon} title="All caught up" hint="Sessions show up here once they start." className="py-5" />;
   }
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="flex flex-col divide-y">
       {data.map((s) => (
         <ConfirmRow key={s.id} session={s} />
       ))}

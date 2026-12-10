@@ -4,17 +4,11 @@
   --muted: var(--muted-foreground);
   --line: var(--border);
   --accent-c: var(--primary);
-  --task: var(--chart-3);
 
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   color: var(--ink);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 1rem;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
 }
 
 .toolbar {
@@ -26,104 +20,134 @@
 }
 
 .hint {
-  font-size: 0.78rem;
+  font-size: 12px;
   color: var(--muted);
 }
 
-/* ---- navigation ---- */
+/* ---- navigation: one segmented control ---- */
 .calNav {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 2px oklch(0.2 0.01 260 / 0.05);
+  overflow: hidden;
 }
 
 .navBtn {
-  border: 1px solid var(--line);
-  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
   color: var(--ink);
-  font-size: 0.82rem;
-  font-weight: 600;
-  padding: 0.3rem 0.7rem;
-  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  height: 30px;
+  min-width: 30px;
+  padding: 0 0.65rem;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease;
+}
+
+.navBtn + .navBtn {
+  border-left: 1px solid var(--line);
 }
 
 .navBtn:hover:not(:disabled) {
-  border-color: var(--accent-c);
-  color: var(--accent-c);
+  background: var(--muted-bg, oklch(0.965 0.003 250));
 }
 
 .navBtn:disabled {
-  opacity: 0.4;
+  color: var(--subtle-foreground);
   cursor: default;
 }
 
-/* ---- day grid ---- */
+/* ---- day grid: open columns divided by hairlines ---- */
 .grid {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(150px, 1fr);
-  gap: 0.5rem;
+  grid-auto-columns: minmax(168px, 1fr);
   overflow-x: auto;
-  padding-bottom: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  scroll-snap-type: x proximity;
 }
 
 .dayCol {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.5rem;
   min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--background);
-  padding: 0.5rem;
-  min-height: 220px;
+  padding: 0.75rem 0.6rem;
+  min-height: 420px;
+  scroll-snap-align: start;
+  transition: background 0.15s ease;
+}
+
+.dayCol + .dayCol {
+  border-left: 1px solid var(--line);
 }
 
 .dayColToday {
-  border-color: color-mix(in oklch, var(--accent-c) 45%, transparent);
+  background: color-mix(in oklch, var(--accent-c) 3%, #fff);
 }
 
 .dayColPicking {
-  border-color: var(--accent-c);
-  box-shadow: 0 0 0 2px color-mix(in oklch, var(--accent-c) 20%, transparent);
+  background: color-mix(in oklch, var(--accent-c) 6%, #fff);
+  box-shadow: inset 0 0 0 2px color-mix(in oklch, var(--accent-c) 45%, transparent);
 }
 
 .dayColPast {
-  background: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.025), rgba(0, 0, 0, 0.025) 6px, transparent 6px, transparent 12px);
+  background: oklch(0.985 0.002 250);
 }
 
 .dayHeader {
   display: flex;
-  align-items: baseline;
-  gap: 0.35rem;
-  padding: 0.1rem 0.15rem 0.25rem;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.2rem 0.4rem;
 }
 
 .dayWeekday {
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .dayDate {
-  font-size: 0.78rem;
-  color: var(--muted);
-}
-
-.dayColToday .dayWeekday {
-  color: var(--accent-c);
-}
-
-.dayLoad {
-  margin-left: auto;
-  font-size: 0.7rem;
+  font-size: 13px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
+.dayColToday .dayDate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent-c);
+  color: var(--primary-foreground);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.dayLoad {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  background: oklch(0.965 0.003 250);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
 .dayColPast .dayHeader {
-  opacity: 0.55;
+  opacity: 0.5;
 }
 
 .dayBody {
@@ -140,33 +164,34 @@
 }
 
 .dropLine {
-  height: 3px;
+  height: 2px;
   border-radius: 2px;
   background: var(--accent-c);
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--accent-c) 20%, transparent);
 }
 
-/* ---- work session cards ---- */
+/* ---- work session cards: white, with the goal's dot ---- */
 .workSession {
   position: relative;
   width: 100%;
   border-radius: 8px;
   background: #fff;
-  /* Kind shown by an even tint all round, never a one-sided accent stripe. */
-  border: 1px solid color-mix(in srgb, var(--accent-c) 35%, var(--line));
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 2px oklch(0.2 0.01 260 / 0.05);
   cursor: grab;
   overflow: hidden;
   box-sizing: border-box;
-  transition: box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
+  transition: box-shadow 0.15s ease, opacity 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
   user-select: none;
 }
 
 .workSessionTask {
-  border-color: color-mix(in srgb, var(--task) 40%, var(--line));
-  background: color-mix(in srgb, var(--task) 6%, #fff);
+  background: #fff;
 }
 
 .workSession:hover {
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.07);
+  border-color: var(--border-strong);
+  box-shadow: 0 4px 12px -4px oklch(0.2 0.01 260 / 0.12);
 }
 
 .workSession:active {
@@ -176,8 +201,8 @@
 .workSessionLink {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 0.45rem 1.6rem 0.45rem 0.6rem;
+  gap: 3px;
+  padding: 0.5rem 1.6rem 0.5rem 0.65rem;
   color: inherit;
   text-decoration: none;
   height: 100%;
@@ -185,36 +210,57 @@
 
 .workSessionDragging {
   opacity: 0.35;
+  transform: scale(0.98);
 }
 
 .workSessionPast {
   cursor: default;
   opacity: 0.55;
-  filter: grayscale(0.4);
+  box-shadow: none;
 }
 
 .workSessionDisabled {
   cursor: not-allowed;
-  opacity: 0.45;
-  filter: grayscale(0.5);
+  opacity: 0.4;
+  box-shadow: none;
 }
 
 .workSessionTitle {
-  display: block;
-  font-size: 0.82rem;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 13px;
   font-weight: 500;
-  line-height: 1.25;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
+.workSessionTitle::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--g, var(--goal-none));
+  transform: translateY(-1px);
+}
+
+.workSessionTask .workSessionTitle::before {
+  border-radius: 2px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--subtle-foreground);
+}
+
 .workSessionMeta {
-  font-size: 0.7rem;
+  padding-left: 14px;
+  font-size: 11px;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .workSessionRemove {
   position: absolute;
-  top: 0.3rem;
+  top: 0.35rem;
   right: 0.3rem;
   width: 1.3rem;
   height: 1.3rem;
@@ -234,24 +280,44 @@
   opacity: 0.8;
 }
 
+@media (hover: none) {
+  .workSessionRemove {
+    opacity: 0.6;
+  }
+}
+
 .workSessionRemove:hover {
   color: var(--destructive);
   background: color-mix(in oklch, var(--destructive) 10%, transparent);
 }
 
-.addLink {
-  margin-top: auto;
-  padding: 0.35rem 0.5rem;
-  border: 1px dashed var(--line);
+.skeleton {
   border-radius: 8px;
-  font-size: 0.75rem;
-  color: var(--muted);
-  text-align: center;
+  background: oklch(0.965 0.003 250);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.addLink {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  padding: 0.4rem 0.5rem;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--subtle-foreground);
+  text-align: left;
   text-decoration: none;
-  transition: color 0.15s ease, border-color 0.15s ease;
+  transition: color 0.15s ease, background 0.15s ease;
 }
 
 .addLink:hover {
   color: var(--accent-c);
-  border-color: var(--accent-c);
+  background: color-mix(in oklch, var(--accent-c) 6%, transparent);
 }

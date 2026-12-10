@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeftIcon } from "lucide-react";
+import { ChevronRightIcon } from "lucide-react";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -58,13 +58,15 @@ export function NewTaskForm() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <Link href={paths.backlog.getHref()} className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeftIcon className="size-4" /> Backlog
-      </Link>
-      <Card>
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+      <nav className="flex items-center gap-1 text-[13px] text-muted-foreground">
+        <Link href={paths.backlog.getHref()} className="hover:text-foreground">Backlog</Link>
+        <ChevronRightIcon className="size-3.5" />
+        <span className="text-foreground">New task</span>
+      </nav>
+      <Card className="shadow-[0_8px_30px_-12px_oklch(0.2_0.01_260/0.12)]">
         <CardHeader>
-          <CardTitle className="text-xl">New task</CardTitle>
+          <CardTitle className="text-lg">New task</CardTitle>
           <CardDescription>A one-off piece of work. It goes to your backlog on the day you pick, and you book it on the calendar when you want.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
@@ -112,7 +114,7 @@ export function NewTaskForm() {
             />
           </Section>
         </CardContent>
-        <CardFooter className="justify-end gap-2 border-t">
+        <CardFooter className="justify-end gap-2 border-t bg-muted/30 pt-4">
           <Button variant="ghost" asChild>
             <Link href={paths.backlog.getHref()}>Cancel</Link>
           </Button>

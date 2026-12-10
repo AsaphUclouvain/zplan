@@ -2,20 +2,12 @@
 .wrap {
   --ink: var(--foreground);
   --muted: var(--muted-foreground);
-  --paper: var(--card);
   --line: var(--border);
-  --bx: var(--primary);
-  --anr: var(--chart-3);
-  --reserved: #3a3d44; /* busy time */
 
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   color: var(--ink);
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 1rem;
 }
 
 /* ---- toolbar ---- */
@@ -26,160 +18,194 @@
   flex-wrap: wrap;
 }
 
-.pill {
-  border: none;
-  background: transparent;
-  color: var(--muted);
-  font-size: 0.82rem;
-  font-weight: 600;
-  padding: 0.35rem 0.85rem;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.pillActive {
-  background: var(--ink);
-  color: #fff;
-}
-
 .savingTag {
   margin-left: auto;
-  font-size: 0.78rem;
+  font-size: 12px;
   color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 
-/* ---- calendar shell / FullCalendar var overrides ---- */
+.toolbarHint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---- calendar shell: FullCalendar's classic theme, repainted with the app's palette ---- */
 .calendarShell {
-  --fc-border-color: var(--line);
-  --fc-page-bg-color: #fff;
-  --fc-neutral-bg-color: #fafafb;
-  --fc-today-bg-color: color-mix(in oklch, var(--primary) 6%, transparent);
-  --fc-now-indicator-color: var(--reserved);
-  --fc-button-bg-color: #fff;
-  --fc-button-text-color: var(--ink);
-  --fc-button-border-color: var(--line);
-  --fc-button-hover-bg-color: var(--paper);
-  --fc-button-active-bg-color: var(--ink);
-  --fc-event-border-color: transparent;
-  --fc-classic-event: none;
-  /* --fc-classic-highlight: #333; */
-  border-radius: 10px;
+  --fc-classic-button: #fff;
+  --fc-classic-button-border: var(--input);
+  --fc-classic-button-strong: oklch(0.955 0.004 250);
+  --fc-classic-button-strong-border: var(--border-strong);
+  --fc-classic-button-outline: color-mix(in oklch, var(--ring) 40%, transparent);
+  --fc-classic-button-foreground: var(--foreground);
+  --fc-classic-primary: var(--primary);
+  --fc-classic-primary-foreground: var(--primary-foreground);
+  --fc-classic-highlight: color-mix(in oklch, var(--primary) 12%, transparent);
+  --fc-classic-today: color-mix(in oklch, var(--primary) 3%, transparent);
+  --fc-classic-now: var(--destructive);
+  --fc-classic-background: #fff;
+  --fc-classic-faint: oklch(0.2 0.01 260 / 0.025);
+  --fc-classic-muted: oklch(0.2 0.01 260 / 0.05);
+  --fc-classic-strong: oklch(0.2 0.01 260 / 0.09);
+  --fc-classic-foreground: var(--foreground);
+  --fc-classic-faint-foreground: var(--subtle-foreground);
+  --fc-classic-muted-foreground: var(--muted-foreground);
+  --fc-classic-border: var(--border);
+  --fc-classic-strong-border: var(--border-strong);
+  border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--line);
+  background: #fff;
+  font-size: 13px;
 }
 
-.calendarShell :global(.fc) {
-  border: 3px solid var(--bx);
-  font-size: 0.85rem;
+/* The toolbar row: title on the left, buttons on the right, one hairline under it. */
+.calendarShell > div > div:first-child {
+  padding: 0.6rem 0.75rem;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
 }
 
-.calendarShell :global(.fc-toolbar-title) {
-  font-size: 0.95rem;
-  font-weight: 700;
+.calendarShell [role="heading"] {
+  font-size: 15px;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
-.calendarShell :global(.fc-timegrid-slot-label-cushion) {
-  font-family: ui-monospace, "JetBrains Mono", monospace;
-  font-size: 0.72rem;
-  color: var(--muted);
+.calendarShell button {
+  height: 30px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px oklch(0.2 0.01 260 / 0.05);
+  text-transform: none;
 }
 
-.calendarShell :global(.fc-col-header-cell-cushion) {
-  font-weight: 600;
-  color: var(--ink);
-  padding: 0.5rem 0;
+.calendarShell button svg {
+  width: 16px;
+  height: 16px;
 }
 
-/* ---- ticket-stub event rendering ---- */
+.calendarShell [role="columnheader"] {
+  font-weight: 500;
+}
+
+/* ---- event blocks: the goal's colour, softly tinted ---- */
 .stub {
   position: relative;
   height: 100%;
-  /* padding: 0.3rem 0.5rem 0.3rem 0.55rem; */
+  padding: 3px 6px 3px 8px;
   border-radius: 6px;
-  background: rgba(31, 111, 120, 0.1);
   overflow: hidden;
+  color: color-mix(in oklch, var(--g, var(--primary)) 72%, black);
+  background: color-mix(in oklch, var(--g, var(--primary)) 16%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--g, var(--primary)) 28%, white);
+  transition: box-shadow 0.15s ease, background 0.15s ease;
 }
 
 .stubMine {
-  background: var(--primary);
+  cursor: pointer;
+}
+
+.stubMine:hover {
+  background: color-mix(in oklch, var(--g, var(--primary)) 22%, white);
 }
 
 .stubDone {
-  background: color-mix(in oklch, var(--primary) 45%, white);
+  color: var(--muted);
+  background: oklch(0.97 0.003 250);
+  box-shadow: inset 0 0 0 1px var(--line);
+  text-decoration: line-through;
+  text-decoration-color: var(--border-strong);
 }
 
 .stubReserved {
-  background: #333;
+  color: var(--muted);
+  background: repeating-linear-gradient(135deg, oklch(0.96 0.003 250), oklch(0.96 0.003 250) 5px, oklch(0.98 0.002 250) 5px, oklch(0.98 0.002 250) 10px);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .stubTime {
   display: block;
-  font-family: ui-monospace, "JetBrains Mono", monospace;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: white;
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
 }
 
 .stubDescription {
   display: block;
-  font-size: 0.75rem;
+  font-size: 12px;
   font-weight: 600;
-  color: white;
-  margin-top: 0.1rem;
+  line-height: 1.25;
+  margin-top: 1px;
 }
 
 .stubMeta {
   display: block;
-  font-size: 0.72rem;
-  color: white;
-  margin-top: 0.1rem;
-}
-
-.badge {
-  display: inline-block;
-  font-size: 0.62rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: white;
-  margin-right: 0.35rem;
+  font-size: 11px;
+  opacity: 0.8;
+  margin-top: 1px;
 }
 
 .stubRemove {
   position: absolute;
-  top: 0.15rem;
-  right: 0.35rem;
-  font-size: 1rem;
-  color: white;
+  top: 2px;
+  right: 4px;
+  font-size: 14px;
+  line-height: 1;
   opacity: 0;
   transition: opacity 0.12s ease;
 }
 
-.stub:hover {
-  opacity: 1;
+.stub:hover .stubRemove {
+  opacity: 0.75;
 }
 
-.stubRemove {
-  opacity: 0.7;
+@media (hover: none) {
+  .stubRemove {
+    opacity: 0.6;
+  }
 }
 
 .dayPast {
-  background: rgba(0, 0, 0, 0.03);
+  background: oklch(0.985 0.002 250);
 }
 
 /* While a slot is dragged: the days outside its window. */
 .dayOutOfWindow {
-  background: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.05) 6px, transparent 6px, transparent 12px);
+  background: repeating-linear-gradient(135deg, oklch(0.2 0.01 260 / 0.045), oklch(0.2 0.01 260 / 0.045) 6px, transparent 6px, transparent 12px);
 }
 
-.toolbarHint {
-  font-size: 0.78rem;
-  color: var(--muted);
-}
 .dayHeaderPast {
   color: var(--muted);
   opacity: 0.6;
+}
+
+.dayHead {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.dayNum {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dayNumToday {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }

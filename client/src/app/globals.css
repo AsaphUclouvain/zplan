@@ -39,6 +39,13 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-canvas: var(--canvas);
+  --color-primary-soft: var(--primary-soft);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border-strong: var(--border-strong);
+  --shadow-panel: var(--shadow-panel);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -49,38 +56,57 @@
 }
 
 :root {
-  --background: oklch(0.985 0.003 247);
-  --foreground: oklch(0.147 0.004 49.3);
+  /* Z Plan: a calm, near-white canvas, ink text and one deep teal accent.
+     Each goal also gets its own hue (--goal-1 … --goal-8) for calendar
+     blocks, dots and progress. */
+  --canvas: oklch(0.972 0.003 250);
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.2 0.012 260);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.147 0.004 49.3);
+  --card-foreground: oklch(0.2 0.012 260);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.147 0.004 49.3);
-  --primary: oklch(0.47 0.075 205);
-  --primary-foreground: oklch(0.986 0.002 67.8);
-  --secondary: oklch(0.96 0.002 17.2);
-  --secondary-foreground: oklch(0.214 0.009 43.1);
-  --muted: oklch(0.955 0.005 247);
-  --muted-foreground: oklch(0.547 0.021 43.1);
-  --accent: oklch(0.96 0.002 17.2);
-  --accent-foreground: oklch(0.214 0.009 43.1);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0.005 34.3);
-  --input: oklch(0.922 0.005 34.3);
-  --ring: oklch(0.62 0.08 205);
-  --chart-1: oklch(0.47 0.075 205);
-  --chart-2: oklch(0.86 0.04 205);
-  --chart-3: oklch(0.68 0.11 75);
-  --chart-4: oklch(0.367 0.016 35.7);
-  --chart-5: oklch(0.268 0.011 36.5);
+  --popover-foreground: oklch(0.2 0.012 260);
+  --primary: oklch(0.5 0.085 196);
+  --primary-foreground: oklch(0.99 0.004 196);
+  --primary-soft: oklch(0.955 0.025 196);
+  --secondary: oklch(0.965 0.003 250);
+  --secondary-foreground: oklch(0.25 0.012 260);
+  --muted: oklch(0.965 0.003 250);
+  --muted-foreground: oklch(0.53 0.014 260);
+  --subtle-foreground: oklch(0.66 0.012 260);
+  --accent: oklch(0.955 0.004 250);
+  --accent-foreground: oklch(0.2 0.012 260);
+  --destructive: oklch(0.58 0.2 27);
+  --success: oklch(0.6 0.13 155);
+  --warning: oklch(0.72 0.14 70);
+  --border: oklch(0.925 0.004 260);
+  --border-strong: oklch(0.88 0.006 260);
+  --input: oklch(0.9 0.005 260);
+  --ring: oklch(0.62 0.09 196);
+  --chart-1: oklch(0.5 0.085 196);
+  --chart-2: oklch(0.88 0.035 196);
+  --chart-3: oklch(0.72 0.14 70);
+  --chart-4: oklch(0.6 0.13 155);
+  --chart-5: oklch(0.55 0.15 285);
+  --goal-1: oklch(0.55 0.09 196);
+  --goal-2: oklch(0.58 0.15 275);
+  --goal-3: oklch(0.65 0.14 55);
+  --goal-4: oklch(0.63 0.16 140);
+  --goal-5: oklch(0.6 0.17 350);
+  --goal-6: oklch(0.6 0.12 240);
+  --goal-7: oklch(0.7 0.14 80);
+  --goal-8: oklch(0.55 0.13 320);
+  --goal-none: oklch(0.55 0.015 260);
   --radius: 0.625rem;
-  --sidebar: oklch(0.986 0.002 67.8);
-  --sidebar-foreground: oklch(0.147 0.004 49.3);
-  --sidebar-primary: oklch(0.214 0.009 43.1);
-  --sidebar-primary-foreground: oklch(0.986 0.002 67.8);
-  --sidebar-accent: oklch(0.96 0.002 17.2);
-  --sidebar-accent-foreground: oklch(0.214 0.009 43.1);
-  --sidebar-border: oklch(0.922 0.005 34.3);
-  --sidebar-ring: oklch(0.714 0.014 41.2);
+  --shadow-panel: 0 0 0 1px oklch(0.2 0.01 260 / 0.04), 0 1px 2px oklch(0.2 0.01 260 / 0.04), 0 4px 16px -8px oklch(0.2 0.01 260 / 0.08);
+  --sidebar: var(--canvas);
+  --sidebar-foreground: oklch(0.3 0.012 260);
+  --sidebar-primary: oklch(0.2 0.012 260);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.935 0.004 250);
+  --sidebar-accent-foreground: oklch(0.2 0.012 260);
+  --sidebar-border: oklch(0.925 0.004 260);
+  --sidebar-ring: oklch(0.62 0.09 196);
 }
 
 .dark {
@@ -122,9 +148,32 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-canvas text-foreground;
+    font-size: 14px;
+    font-feature-settings: "cv11", "ss01", "ss03";
+    -webkit-font-smoothing: antialiased;
   }
   html {
     @apply font-sans;
+  }
+  h1, h2, h3 {
+    letter-spacing: -0.012em;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 22%, transparent);
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  /* A goal's own hue: set --g on the element (see lib/goal-color.ts). */
+  .goal-dot {
+    background: var(--g, var(--goal-none));
+  }
+  .goal-soft {
+    background: color-mix(in oklch, var(--g, var(--goal-none)) 12%, white);
+    color: color-mix(in oklch, var(--g, var(--goal-none)) 70%, black);
   }
 }

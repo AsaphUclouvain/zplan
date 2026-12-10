@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { GoogleSignInButton } from "./google-sign-in-button";
-import { DottedSeparator } from "@/components/dotted-separator"
 import {
   Field,
   FieldError,
@@ -58,14 +57,24 @@ export function SignInCard({ googleError, continuePath }: SignInCardProps) {
     }
 
   return (
-    <Card className="w-full h-full md:w-[487px] border-none shadow-none">
-      <CardHeader className="flex items-center justify-center text-center p-7">
-        <CardTitle>Login to your account</CardTitle>
+    <Card className="w-full gap-5 border-none bg-transparent py-0 shadow-none">
+      <CardHeader className="gap-1.5 px-0 text-center">
+        <CardTitle className="text-2xl font-semibold tracking-tight">Welcome back</CardTitle>
+        <p className="text-[13px] text-muted-foreground">Sign in to pick up your plan where you left it.</p>
       </CardHeader>
-      <div className="px-7">
-        <DottedSeparator/>
+
+      <CardContent className="px-0">
+        {googleError && (
+          <p role="alert" className="mb-3 text-center text-sm text-destructive">{googleError}</p>
+        )}
+        <GoogleSignInButton label="Continue with Google" disabled={isPending} continuePath={continuePath} />
+      </CardContent>
+      <div className="flex items-center gap-3 text-xs text-subtle-foreground">
+        <span className="h-px flex-1 bg-border" />
+        or with email
+        <span className="h-px flex-1 bg-border" />
       </div>
-      <CardContent>
+      <CardContent className="px-0">
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <FieldGroup>
             <Controller
@@ -118,26 +127,17 @@ export function SignInCard({ googleError, continuePath }: SignInCardProps) {
               )}
             >
             </Controller>
-            <Button disabled={isPending} type="submit" size="lg" className="w-full py-7">
-              Login
+            <Button disabled={isPending} type="submit" size="lg" className="w-full">
+              Sign in
             </Button>
           </FieldGroup>
         </form>
       </CardContent>
-      <CardContent>
-        {googleError && (
-          <p role="alert" className="mb-3 text-center text-sm text-destructive">{googleError}</p>
-        )}
-        <GoogleSignInButton label="Continue with Google" disabled={isPending} continuePath={continuePath} />
-      </CardContent>
-      <div className="px-7">
-        <DottedSeparator />
-      </div>
-      <CardFooter className="p-7 flex items-center justify-center">
-        <p>
+      <CardFooter className="flex items-center justify-center px-0">
+        <p className="text-[13px] text-muted-foreground">
           Don&apos;t have an account?
           <Link href={authPageHref("/sign-up", continuePath)}>
-            <span className="text-primary">&nbsp;Sign Up</span>
+            <span className="font-medium text-primary hover:underline">&nbsp;Sign Up</span>
           </Link>
         </p>
       </CardFooter>

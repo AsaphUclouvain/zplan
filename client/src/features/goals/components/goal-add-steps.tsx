@@ -53,20 +53,23 @@ const useIsClient = () => useSyncExternalStore(noop, () => true, () => false);
 
 function StepHeader({ index }: { index: number }) {
   return (
-    <div className="mb-6 space-y-3">
-      <div className="flex items-baseline justify-between">
-        <h1 className="text-xl font-semibold">{STEPS[index].title}</h1>
-        <span className="text-xs text-muted-foreground">
-          Step {index + 1} of {NUM_STEP}
-        </span>
-      </div>
-      <div className="flex gap-1.5" aria-hidden>
+    <div className="mb-6 space-y-4">
+      <div className="flex gap-1" aria-hidden>
         {STEPS.map((step, i) => (
           <span
             key={step.title}
-            className={cn("h-1.5 flex-1 rounded-full", i <= index ? "bg-primary" : "bg-muted")}
+            className={cn(
+              "h-1 flex-1 rounded-full transition-colors duration-300",
+              i < index ? "bg-primary" : i === index ? "bg-[color-mix(in_oklch,var(--primary)_55%,white)]" : "bg-muted"
+            )}
           />
         ))}
+      </div>
+      <div>
+        <p className="tabular text-xs font-medium text-primary">
+          Step {index + 1} of {NUM_STEP}
+        </p>
+        <h1 className="mt-0.5 text-xl font-semibold tracking-tight">{STEPS[index].title}</h1>
       </div>
     </div>
   );
@@ -156,5 +159,9 @@ function GoalForm({ index }: { index: number }) {
 
 export function GoalStepsSetting({ index }: { index: number }) {
   const isClient = useIsClient();
-  return <div className="w-full max-w-md px-4 sm:px-0">{isClient && <GoalForm index={index} />}</div>;
+  return (
+    <div className="w-full max-w-lg rounded-2xl border bg-white p-5 shadow-[0_16px_40px_-20px_oklch(0.2_0.01_260/0.18)] sm:p-7">
+      {isClient ? <GoalForm index={index} /> : <div className="h-64 animate-pulse rounded-xl bg-muted" />}
+    </div>
+  );
 }

@@ -11,10 +11,10 @@ function Progress({ value = 0, className, ...props }: React.ComponentProps<"div"
       aria-valuemax={100}
       aria-valuenow={Math.round(clamped)}
       data-slot="progress"
-      className={cn("relative h-2 w-full overflow-hidden rounded-full bg-primary/15", className)}
+      className={cn("relative h-1.5 w-full overflow-hidden rounded-full bg-[color-mix(in_oklch,var(--g,var(--primary))_14%,var(--muted))]", className)}
       {...props}
     >
-      <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${clamped}%` }} />
+      <div className="h-full rounded-full bg-[var(--g,var(--primary))] transition-[width] duration-500" style={{ width: `${clamped}%` }} />
     </div>
   )
 }

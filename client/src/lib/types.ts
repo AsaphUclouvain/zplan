@@ -12,6 +12,8 @@ export interface Slot {
   confirmed?: boolean;
   /** A standalone task (its page opens from the slot). */
   standalone?: boolean;
+  /** The goal it belongs to, for its colour; null for a task. */
+  goalId?: string | null;
 }
 
 /** A slot booked by someone else — shown, never editable. */

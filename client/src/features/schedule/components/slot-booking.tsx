@@ -1,5 +1,11 @@
 "use client";
 
+import Link from "next/link";
+import { InboxIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/page-header";
+import { paths } from "@/config/local-paths";
+
 // YYYY-MM-DDTHH:mm:ss
 
 import dynamic from "next/dynamic";
@@ -37,6 +43,7 @@ function toSlot(s: UserScheduleSlotPublic): Slot {
     description: s.title,
     detail: s.detail,
     windowStart: s.window_start ?? null,
+    goalId: s.goal_id ?? null,
     windowEnd: s.window_end ?? null,
     confirmed: s.confirmed_minutes != null,
     standalone: s.standalone ?? false,
@@ -88,10 +95,18 @@ export function SlotBooking() {
   const moveSlot = useMoveSlot();
 
   return (
-    <main className="w-full">
-      <h1 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "1rem" }}>
-        Book your slots
-      </h1>
+    <div className="flex w-full flex-col gap-4">
+      <PageHeader
+        title="Calendar"
+        description="Your week, with every session you booked."
+        actions={
+          <Button asChild variant="outline">
+            <Link href={paths.backlog.getHref()}>
+              <InboxIcon /> Backlog
+            </Link>
+          </Button>
+        }
+      />
 
       <SlotCalendar
         slots={slots}
@@ -122,6 +137,6 @@ export function SlotBooking() {
           }
         }}
       />
-    </main>
+    </div>
   );
 }

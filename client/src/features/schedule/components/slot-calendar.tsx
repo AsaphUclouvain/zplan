@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { useMemo, useRef, useState, useCallback } from "react";
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/react/timegrid";
@@ -32,10 +33,11 @@ import type {
 } from "@/lib/types";
 
 import { inWindow, toDateKey, windowLabel } from "@/lib/dates";
+import { goalColor } from "@/lib/goal-color";
 import styles from "./slot-calendar.module.css";
 import { useRollingWindow } from "../hooks/use-rolling-window";
 
-const UNAVAILABLE_COLOR = "#1b1d22";
+const UNAVAILABLE_COLOR = "oklch(0.94 0.004 260)";
 /** A tap books the same length a mouse click does: one snap step. */
 const TAP_SLOT_MS = 15 * 60 * 1000;
 /** Press this long on a phone to drag out a longer range or move a slot. */
@@ -131,6 +133,7 @@ export default function SlotCalendar({
             windowStart: s.windowStart ?? null,
             windowEnd: s.windowEnd ?? null,
             confirmed: Boolean(s.confirmed),
+            color: goalColor(s.goalId),
           },
         })),
       },
@@ -221,17 +224,21 @@ export default function SlotCalendar({
   }
 
   function renderEvent(arg: EventDisplayInfo) {
-    const { kind, description: evDescription, detail: evDetail, confirmed } = arg.event
+    const { kind, description: evDescription, detail: evDetail, confirmed, color } = arg.event
       .extendedProps as {
       kind: "mine" | "reserved";
       description: string;
       detail: string | null;
       confirmed?: boolean;
+      color?: string;
     };
     const isMine = kind === "mine";
 
     return (
-      <div className={`${styles.stub} ${isMine ? styles.stubMine : styles.stubReserved} ${confirmed ? styles.stubDone : ""}`}>
+      <div
+        className={`${styles.stub} ${isMine ? styles.stubMine : styles.stubReserved} ${confirmed ? styles.stubDone : ""}`}
+        style={color ? ({ ["--g" as string]: color } as CSSProperties) : undefined}
+      >
         <span className={styles.stubTime}>{arg.timeText}</span>
         {evDescription && (
           <span className={styles.stubDescription}>{evDescription}</span>
@@ -272,7 +279,7 @@ export default function SlotCalendar({
             ? `This session can move within ${windowLabel(dragWindow.start, dragWindow.end)}`
             : "Tap or select an empty time to book a session. Drag a slot to move it inside its window (on a phone, press and hold first)."}
         </span>
-        {locked && <span className={styles.savingTag}>saving…</span>}
+        {locked && <span className={styles.savingTag}>Saving…</span>}
       </div>
 
       <div
@@ -293,7 +300,11 @@ export default function SlotCalendar({
               dateIncrement: { days: visibleDays },
             },
           }}
-          headerToolbar={{ start: "", center: "title", end: "today prev,next" }}
+          headerToolbar={{ start: "title", center: "", end: "today prev,next" }}
+          // Open on the working day, not midnight; the grid scrolls inside
+          // a frame the height of the screen, like a desktop calendar.
+          scrollTime="07:30:00"
+          height="max(560px, calc(100dvh - 15rem))"
           firstDay={1}
           allDaySlot={false}
           slotDuration="00:30:00"
@@ -310,9 +321,12 @@ export default function SlotCalendar({
                 : ""
           }
           dayHeaderClass={(info: DayHeaderInfo) => (info.isPast ? styles.dayHeaderPast : "")}
-          dayHeaderContent={(d: DayHeaderInfo) =>
-            d.date.toLocaleDateString("en-US", { weekday: "short", day: "numeric" })
-          }
+          dayHeaderContent={(d: DayHeaderInfo) => (
+            <span className={styles.dayHead}>
+              <span>{d.date.toLocaleDateString("en-US", { weekday: "short" })}</span>
+              <span className={d.isToday ? styles.dayNumToday : styles.dayNum}>{d.date.getDate()}</span>
+            </span>
+          )}
           selectable={!locked}
           selectMirror
           selectLongPressDelay={TOUCH_HOLD_MS}
@@ -343,7 +357,6 @@ export default function SlotCalendar({
           eventChange={handleEventChange}
           eventClick={handleEventClick}
           eventContent={renderEvent}
-          height="auto"
         />
       </div>
     </div>

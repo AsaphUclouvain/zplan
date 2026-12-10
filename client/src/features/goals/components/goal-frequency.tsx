@@ -38,15 +38,26 @@ export function GoalFrequencyCard({ title, description, isSelected, onClick }: G
     <Card
       onClick={onClick}
       className={cn(
-        "w-full cursor-pointer transition-all border-2",
+        "w-full cursor-pointer gap-0 py-3 transition-[border-color,background-color,box-shadow]",
         isSelected
-          ? "border-primary bg-primary/5 shadow-sm"
-          : "border-border hover:border-muted-foreground/50",
+          ? "border-primary bg-primary-soft shadow-[0_0_0_3px_color-mix(in_oklch,var(--primary)_14%,transparent)]"
+          : "hover:border-border-strong",
       )}
     >
-      <CardHeader className="p-4">
-        <CardTitle className="text-base">{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
+      <CardHeader className="flex items-center gap-3 px-3.5">
+        <span
+          className={cn(
+            "flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px]",
+            isSelected ? "border-primary" : "border-border-strong"
+          )}
+          aria-hidden
+        >
+          {isSelected && <span className="size-2 rounded-full bg-primary" />}
+        </span>
+        <div className="min-w-0">
+          <CardTitle className="text-[13px]">{title}</CardTitle>
+          <CardDescription className="text-xs">{description}</CardDescription>
+        </div>
       </CardHeader>
     </Card>
   );

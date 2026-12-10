@@ -21,12 +21,12 @@ export const MobileSidebar = () => {
       onOpenChange={(open) => setOpenOn(open ? pathname : null)}
     >
       <SheetTrigger asChild>
-        <Button variant="secondary" className="lg:hidden">
-          <MenuIcon className="size-4 text-neutral-500" />
+        <Button variant="ghost" size="icon" className="-ml-1 lg:hidden" aria-label="Open menu">
+          <MenuIcon className="size-[18px]" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="p-0">
-        <Sidebar />
+      <SheetContent side="left" className="w-[264px] p-0">
+        <Sidebar onNavigate={() => setOpenOn(null)} />
       </SheetContent>
     </Sheet>
   );

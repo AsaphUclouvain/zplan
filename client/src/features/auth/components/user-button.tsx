@@ -18,7 +18,7 @@ export const UserButton = () => {
 
     if (isLoading){
         return (
-            <div className="size-10 rounded-full flex items-center justify-center bg-neutral-200 border border-neutral-300">
+            <div className="size-8 rounded-full flex items-center justify-center bg-muted">
                 <Loader className="size-4 animate-spin text-muted-foreground" />
             </div>
         )
@@ -37,16 +37,16 @@ export const UserButton = () => {
     return (
         <DropdownMenu modal={false}>
             <DropdownMenuTrigger className="outline-none relative">
-                <Avatar className="size-10 hover:opacity-75 transition border border-neutral-300">
-                    <AvatarFallback className="bg-neutral-200 font-medium text-neutral-500 flex items-center justify-center">
+                <Avatar className="size-8 transition hover:ring-4 hover:ring-muted">
+                    <AvatarFallback className="bg-primary-soft text-[13px] font-semibold text-primary flex items-center justify-center">
                         {avatarFallback}
                     </AvatarFallback>
                 </Avatar>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" side="bottom" className="w-60" sideOffset={10}>
+            <DropdownMenuContent align="end" side="bottom" className="w-64" sideOffset={8}>
                 <div className="flex flex-col items-center justify-center gap-2 px-2.5 py-4">
-                    <Avatar className="size-[52px] border border-neutral-300">
-                        <AvatarFallback className="bg-neutral-200 text-xl font-medium text-neutral-500 flex items-center justify-center">
+                    <Avatar className="size-12">
+                        <AvatarFallback className="bg-primary-soft text-lg font-semibold text-primary flex items-center justify-center">
                             {avatarFallback}
                         </AvatarFallback>
                     </Avatar>
@@ -60,7 +60,7 @@ export const UserButton = () => {
                 <DottedSeparator className="mb-1" />
                 <DropdownMenuItem
                 onClick={() => logout()}
-                className="h-10 flex items-center justify-center text-amber-700 font-medium cursor-pointer"
+                className="h-9 flex items-center justify-center text-destructive font-medium cursor-pointer"
                 >
                     <LogOut className="size-4 mr-2" />
                 Log out

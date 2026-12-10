@@ -17,7 +17,7 @@ export function StepNavigation({ onPrev, onNext, isPending = false }: StepNaviga
   const onCancel = useContext(CancelGoalContext);
 
   return (
-    <div className="flex items-center gap-2 pt-2">
+    <div className="-mx-5 mt-2 flex items-center gap-2 border-t px-5 pt-5 sm:-mx-7 sm:px-7">
       <Button variant="ghost" type="button" onClick={onCancel ?? undefined} disabled={isPending}>
         Cancel
       </Button>

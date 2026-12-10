@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { LinkIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { BookmarkIcon, Link2Icon, PlusIcon, Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -29,12 +29,20 @@ export function isWebLink(url: string): boolean {
   }
 }
 
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
 export function Section({ title, hint, children, aside }: { title: string; hint?: string; children: ReactNode; aside?: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-end justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold">{title}</h2>
+          <h2 className="text-[13px] font-semibold">{title}</h2>
           {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
         </div>
         {aside}
@@ -67,27 +75,28 @@ export function StepList({
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="overflow-hidden rounded-xl border bg-white">
       {steps.length > 0 && (
-        <ul className="flex flex-col divide-y rounded-lg border bg-white">
+        <ul className="flex flex-col divide-y">
           {steps.map((step) => (
-            <li key={step.key} className="group flex items-center gap-3 px-3 py-2">
+            <li key={step.key} className="group flex items-center gap-3 px-3 py-2 transition-colors hover:bg-muted/40">
               {onToggle ? (
                 <Checkbox
                   checked={step.done}
                   onCheckedChange={(v) => onToggle(step.key, v === true)}
                   aria-label={`Done: ${step.title}`}
                   disabled={disabled}
+                  className="size-[18px] rounded-full border-border-strong"
                 />
               ) : (
-                <span className="size-4 rounded-[4px] border border-dashed" aria-hidden />
+                <span className="size-[18px] rounded-full border-[1.5px] border-dashed border-border-strong" aria-hidden />
               )}
-              <span className={cn("flex-1 text-sm", step.done && "text-muted-foreground line-through")}>{step.title}</span>
+              <span className={cn("flex-1 text-[13px] transition-colors", step.done && "text-subtle-foreground line-through decoration-border-strong")}>{step.title}</span>
               <Button
                 type="button"
                 size="icon"
                 variant="ghost"
-                className="size-7 opacity-60 group-hover:opacity-100"
+                className="size-7 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-60"
                 onClick={() => onRemove(step.key)}
                 aria-label={`Remove step ${step.title}`}
                 disabled={disabled}
@@ -98,10 +107,18 @@ export function StepList({
           ))}
         </ul>
       )}
-      <form onSubmit={add} className="flex gap-2">
-        <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Add a step" maxLength={200} aria-label="New step" />
-        <Button type="submit" variant="outline" disabled={disabled || !draft.trim()}>
-          <PlusIcon className="size-4" /> Add
+      <form onSubmit={add} className={cn("flex items-center gap-2 px-3 py-1.5", steps.length > 0 && "border-t")}>
+        <PlusIcon className="size-[18px] shrink-0 text-subtle-foreground" />
+        <Input
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder="Add a step"
+          maxLength={200}
+          aria-label="New step"
+          className="h-8 border-transparent px-0 shadow-none focus-visible:border-transparent focus-visible:ring-0"
+        />
+        <Button type="submit" size="xs" variant={draft.trim() ? "primary" : "ghost"} disabled={disabled || !draft.trim()}>
+          Add
         </Button>
       </form>
     </div>
@@ -135,22 +152,25 @@ export function ResourceList({
   return (
     <div className="flex flex-col gap-2">
       {resources.length > 0 && (
-        <ul className="flex flex-col divide-y rounded-lg border bg-white">
+        <ul className="grid gap-2 sm:grid-cols-2">
           {resources.map((r) => (
-            <li key={r.key} className="group flex items-center gap-3 px-3 py-2 text-sm">
-              <LinkIcon className="size-4 shrink-0 text-muted-foreground" />
+            <li key={r.key} className="group flex items-center gap-3 rounded-xl border bg-white px-3 py-2.5 text-[13px] transition-colors hover:border-border-strong">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                {r.url ? <Link2Icon className="size-4" /> : <BookmarkIcon className="size-4" />}
+              </span>
               {r.url ? (
-                <a href={r.url} target="_blank" rel="noopener noreferrer" className="flex-1 truncate text-primary hover:underline">
-                  {r.label}
+                <a href={r.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 hover:underline">
+                  <span className="block truncate font-medium">{r.label}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{hostOf(r.url)}</span>
                 </a>
               ) : (
-                <span className="flex-1 truncate">{r.label}</span>
+                <span className="min-w-0 flex-1 truncate font-medium">{r.label}</span>
               )}
               <Button
                 type="button"
                 size="icon"
                 variant="ghost"
-                className="size-7 opacity-60 group-hover:opacity-100"
+                className="size-7 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-60"
                 onClick={() => onRemove(r.key)}
                 aria-label={`Remove resource ${r.label}`}
                 disabled={disabled}
@@ -172,7 +192,7 @@ export function ResourceList({
           aria-invalid={badUrl}
         />
         <Button type="submit" variant="outline" disabled={disabled || badUrl || !(label.trim() || url.trim())}>
-          <PlusIcon className="size-4" /> Add
+          <PlusIcon /> Add
         </Button>
       </form>
       {badUrl && <p className="text-xs text-destructive">A link starts with http:// or https://</p>}

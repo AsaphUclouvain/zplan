@@ -1,15 +1,8 @@
 import Link from "next/link"
-import { CalendarIcon, ChevronRightIcon } from "lucide-react"
+import { CalendarIcon, ChevronRightIcon, FlagIcon } from "lucide-react"
 import { paths } from "@/config/local-paths"
-import { Badge } from "@/components/ui/badge"
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from "@/components/ui/item"
+import { ProgressRing } from "@/components/progress-ring"
+import { goalStyle } from "@/lib/goal-color"
 import { cn } from "@/lib/utils"
 
 interface GoalItemType {
@@ -21,21 +14,6 @@ interface GoalItemType {
   status: "active" | "future"
   success_rate: number
 }
-
-const STATUS_CONFIG = {
-  active: {
-    label: "In progress",
-    dot: "bg-emerald-500",
-    badge: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-    ring: "stroke-emerald-500",
-  },
-  future: {
-    label: "Upcoming",
-    dot: "bg-amber-500",
-    badge: "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
-    ring: "stroke-amber-500",
-  },
-} as const
 
 function daysUntil(dateStr: string): number {
   const target = new Date(dateStr)
@@ -52,82 +30,58 @@ function formatDeadline(dateStr: string): { label: string; urgent: boolean } {
   if (days === 1) return { label: "Due tomorrow", urgent: true }
   if (days <= 7) return { label: `${days} days left`, urgent: true }
   return {
-    label: new Date(dateStr).toLocaleDateString(undefined, {
-      month: "short",
-      day: "numeric",
-    }),
+    label: new Date(dateStr).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
     urgent: false,
   }
 }
 
-function ProgressRing({ value, className }: { value: number; className?: string }) {
-  const clamped = Math.min(100, Math.max(0, value))
-  const radius = 16
-  const circumference = 2 * Math.PI * radius
-  const offset = circumference * (1 - clamped / 100)
-
-  return (
-    <div className="relative flex size-11 shrink-0 items-center justify-center">
-      <svg viewBox="0 0 40 40" className="size-11 -rotate-90">
-        <circle cx="20" cy="20" r={radius} fill="none" strokeWidth="3" className="stroke-muted" />
-        <circle
-          cx="20"
-          cy="20"
-          r={radius}
-          fill="none"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          className={cn("transition-[stroke-dashoffset] duration-500 ease-out", className)}
-        />
-      </svg>
-      <span className="absolute text-[10px] font-semibold tabular-nums text-foreground">
-        {Math.round(clamped)}%
-      </span>
-    </div>
-  )
-}
-
-export function GoalItem({ goal }: { goal: GoalItemType }) {
-  const config = STATUS_CONFIG[goal.status]
+/**
+ * One goal as a row: its ring in the goal's own colour, its name, the next
+ * milestone when there is one, and when it is due.
+ */
+export function GoalItem({ goal, dense = false }: { goal: GoalItemType; dense?: boolean }) {
   const deadline = formatDeadline(goal.deadline)
+  const title = goal.goal_description ?? goal.description
+  const milestone = goal.goal_description && goal.goal_description !== goal.description ? goal.description : null
 
   return (
-    <Item
-      asChild
-      className="group cursor-pointer bg-white transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    <Link
+      href={paths.goals.detail.getHref(goal.id)}
+      style={goalStyle(goal.id)}
+      className={cn(
+        "group flex items-center gap-3 rounded-lg px-2 transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+        dense ? "py-2" : "rounded-none px-4 py-3 md:px-5"
+      )}
     >
-      <Link href={paths.goals.detail.getHref(goal.id)}>
-      <ItemMedia>
-        <ProgressRing value={goal.success_rate} className={config.ring} />
-      </ItemMedia>
-
-      <ItemContent>
-        <ItemTitle className="line-clamp-1">{goal.goal_description ?? goal.description}</ItemTitle>
-        {goal.goal_description && goal.goal_description !== goal.description && (
-          <ItemDescription className="line-clamp-1">Next milestone: {goal.description}</ItemDescription>
-        )}
-        <ItemDescription
-          className={cn(
-            "flex items-center gap-1.5",
-            deadline.urgent && "font-medium text-destructive"
+      <ProgressRing value={goal.success_rate} size={dense ? 30 : 34} stroke={3} showLabel={!dense} className={dense ? undefined : "md:hidden"} />
+      {!dense && <span className="goal-dot hidden size-2.5 shrink-0 rounded-full md:block" aria-hidden />}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[13px] font-medium">{title}</p>
+        <p className="flex min-w-0 items-center gap-3 text-xs text-muted-foreground">
+          {milestone && (
+            <span className="flex min-w-0 items-center gap-1">
+              <FlagIcon className="size-3 shrink-0" />
+              <span className="truncate">{milestone}</span>
+            </span>
           )}
-        >
-          <CalendarIcon className="size-3.5" />
-          {deadline.label}
-          {goal.goal_description && goal.goal_description !== goal.description && " for this milestone"}
-        </ItemDescription>
-      </ItemContent>
-
-      <ItemActions className="flex items-center gap-3">
-        <Badge variant="outline" className={cn("gap-1.5 font-normal", config.badge)}>
-          <span className={cn("size-1.5 rounded-full", config.dot)} />
-          {config.label}
-        </Badge>
-        <ChevronRightIcon className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-      </ItemActions>
-      </Link>
-    </Item>
+          <span className={cn("flex shrink-0 items-center gap-1", deadline.urgent && "text-destructive")}>
+            <CalendarIcon className="size-3" />
+            {deadline.label}
+          </span>
+          {goal.status === "future" && <span className="shrink-0 text-warning">Starts later</span>}
+        </p>
+      </div>
+      {dense ? (
+        <span className="tabular text-xs font-medium text-muted-foreground">{Math.round(goal.success_rate)}%</span>
+      ) : (
+        <span className="hidden w-44 items-center gap-2.5 md:flex">
+          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[color-mix(in_oklch,var(--g)_14%,var(--muted))]">
+            <span className="block h-full rounded-full bg-[var(--g)]" style={{ width: `${Math.min(100, goal.success_rate)}%` }} />
+          </span>
+          <span className="tabular w-9 text-right text-xs font-medium text-muted-foreground">{Math.round(goal.success_rate)}%</span>
+        </span>
+      )}
+      <ChevronRightIcon className="size-4 text-subtle-foreground opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
+    </Link>
   )
 }

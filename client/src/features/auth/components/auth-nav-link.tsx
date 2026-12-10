@@ -13,9 +13,9 @@ export function AuthNavLink() {
   const onSignUp = pathname === "/sign-up";
 
   return (
-    <Button variant="secondary" asChild>
+    <Button variant="ghost" asChild>
       <Link href={authPageHref(onSignUp ? "/sign-in" : "/sign-up", continuePath)}>
-        {onSignUp ? "Sign In" : "Sign Up"}
+        {onSignUp ? "Sign in" : "Create account"}
       </Link>
     </Button>
   );

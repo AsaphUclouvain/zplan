@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { PlusIcon, XIcon } from "lucide-react";
+import { CalendarDaysIcon, MousePointerClickIcon, PlusIcon, XIcon } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { errorDetail } from "@/lib/errors";
 import { inWindow, toDateKey } from "@/lib/dates";
@@ -115,10 +116,13 @@ export function BacklogPicking() {
   return (
     <div className="flex flex-col gap-4">
       {picking && start && end ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm">
-          <div className="flex-1">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[color-mix(in_oklch,var(--primary)_25%,white)] bg-primary-soft px-4 py-3 text-[13px]">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white text-primary shadow-[0_1px_2px_oklch(0.2_0.01_260/0.06)]">
+            <MousePointerClickIcon className="size-4" />
+          </span>
+          <div className="min-w-0 flex-1">
             <p className="font-medium">Pick a session for {formatSlot(start, end)}</p>
-            <p className="text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Sessions that need at most {Math.round(slotDuration)} min and may go on that day can be picked.
             </p>
           </div>
@@ -129,21 +133,29 @@ export function BacklogPicking() {
           </Button>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">
-            Sessions waiting for a slot. Order them freely, then book them from the schedule.
-          </p>
-          <Button asChild>
-            <Link href={paths.tasks.new.getHref()}>
-              <PlusIcon className="size-4" /> New task
-            </Link>
-          </Button>
-        </div>
+        <PageHeader
+          title="Backlog"
+          description="Sessions waiting for a slot. Order them freely, then book them from the calendar."
+          actions={
+            <>
+              <Button asChild variant="outline">
+                <Link href={paths.schedule.getHref()}>
+                  <CalendarDaysIcon /> Calendar
+                </Link>
+              </Button>
+              <Button asChild>
+                <Link href={paths.tasks.new.getHref()}>
+                  <PlusIcon /> New task
+                </Link>
+              </Button>
+            </>
+          }
+        />
       )}
 
-      {isLoading && <p className="text-sm text-muted-foreground">Loading sessions…</p>}
 
       <BacklogCalendar
+        loading={isLoading}
         workSessions={sessions}
         onVisibleDatesChange={handleVisibleDatesChange}
         eligibleWorkSessionIds={eligibleWorkSessionIds}

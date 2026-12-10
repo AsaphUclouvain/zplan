@@ -27,7 +27,7 @@ export function GoogleSignInButton({ label, disabled, continuePath = "/" }: Goog
       asChild
       variant="outline"
       size="lg"
-      className="w-full py-7"
+      className="w-full"
       aria-disabled={disabled || leaving}
     >
       <a
@@ -41,7 +41,7 @@ export function GoogleSignInButton({ label, disabled, continuePath = "/" }: Goog
         }}
         className={disabled || leaving ? "pointer-events-none opacity-60" : undefined}
       >
-        <FcGoogle className="w-6 h-6" />
+        <FcGoogle className="size-5" />
         {leaving ? "Opening Google…" : label}
       </a>
     </Button>

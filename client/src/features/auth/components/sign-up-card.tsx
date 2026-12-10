@@ -7,7 +7,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import {
   Card,
-  CardDescription,
   CardContent,
   CardFooter,
   CardHeader,
@@ -21,7 +20,6 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { GoogleSignInButton } from "./google-sign-in-button";
-import { DottedSeparator } from "@/components/dotted-separator"
 import { registerSchema } from "../schemas"
 import { useRegister } from "../api/use-register"
 import { authPageHref } from "@/lib/continue-path"
@@ -51,26 +49,26 @@ export function SignUpCard({ googleError, continuePath }: SignUpCardProps) {
     }
   
   return (
-    <Card className="w-full h-full md:w-[487px] border-none shadow-none">
-      <CardHeader className="flex flex-col items-center justify-center text-center p-7">
-        <CardTitle className="text-2xl">
-          Sign Up
-        </CardTitle>
-        <CardDescription>
-          By signing up, you agree to our{" "}
-          <Link href="/privacy">
-            <span className="text-primary">Privacy Policy</span>
-          </Link>{" "}
-          and{" "}
-          <Link href="/terms">
-            <span className="text-primary">Terms of Service</span>
-          </Link>
-        </CardDescription>
+    <Card className="w-full gap-5 border-none bg-transparent py-0 shadow-none">
+      <CardHeader className="gap-1.5 px-0 text-center">
+        <CardTitle className="text-2xl font-semibold tracking-tight">Create your account</CardTitle>
+        <p className="text-[13px] text-muted-foreground">Plan around the time you really have. By signing up, you agree to our{" "}
+          <Link href="/privacy" className="text-foreground underline underline-offset-2">Privacy Policy</Link> and{" "}
+          <Link href="/terms" className="text-foreground underline underline-offset-2">Terms</Link>.</p>
       </CardHeader>
-      <div className="px-7">
-        <DottedSeparator/>
+
+      <CardContent className="px-0">
+        {googleError && (
+          <p role="alert" className="mb-3 text-center text-sm text-destructive">{googleError}</p>
+        )}
+        <GoogleSignInButton label="Sign up with Google" disabled={isPending} continuePath={continuePath} />
+      </CardContent>
+      <div className="flex items-center gap-3 text-xs text-subtle-foreground">
+        <span className="h-px flex-1 bg-border" />
+        or with email
+        <span className="h-px flex-1 bg-border" />
       </div>
-      <CardContent>
+      <CardContent className="px-0">
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <FieldGroup>
             <Controller
@@ -145,26 +143,17 @@ export function SignUpCard({ googleError, continuePath }: SignUpCardProps) {
               )}
             >
             </Controller>
-            <Button disabled={isPending} size="lg" type="submit" className="w-full py-7">
-              Register
+            <Button disabled={isPending} size="lg" type="submit" className="w-full">
+              Create account
             </Button>
           </FieldGroup>
         </form>
       </CardContent>
-      <CardContent>
-        {googleError && (
-          <p role="alert" className="mb-3 text-center text-sm text-destructive">{googleError}</p>
-        )}
-        <GoogleSignInButton label="Sign up with Google" disabled={isPending} continuePath={continuePath} />
-      </CardContent>
-      <div className="px-7">
-        <DottedSeparator />
-      </div>
-      <CardFooter className="p-7 flex items-center justify-center">
-        <p>
+      <CardFooter className="flex items-center justify-center px-0">
+        <p className="text-[13px] text-muted-foreground">
           Already have an account?
           <Link href={authPageHref("/sign-in", continuePath)}>
-            <span className="text-primary">&nbsp;Sign In</span>
+            <span className="font-medium text-primary hover:underline">&nbsp;Sign In</span>
           </Link>
         </p>
       </CardFooter>
