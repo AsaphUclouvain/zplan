@@ -1,10 +1,11 @@
 import uuid
 import time
+from datetime import date
 from typing import Optional
 from fastapi import HTTPException, status
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel import select
-from app.schemas.auth import AuthResponse, UserPublic, UserLogin, UserRegister, AuthProvider
+from app.schemas.auth import AuthResponse, UserPublic, UserLogin, UserRegister, UserUpdate, AuthProvider
 from app.core.redis import get_redis, get_refresh_token_sha
 from app.core.redis_keys import refresh_family, refresh_active, refresh_used
 from app.core.config import settings
@@ -224,16 +225,26 @@ class AuthService:
 
 
     def get_me(self, auth_context: Optional[AuthContext] = None) -> UserPublic:
+        return UserPublic.from_user(self._require_user(auth_context))
+
+    async def update_me(self, data: UserUpdate, auth_context: Optional[AuthContext] = None) -> UserPublic:
+        """Settings: the signed-in user changes their own display name."""
+        user = self._require_user(auth_context)
+        user.name = data.name
+        user.updated_at = date.today()
+        self.session.add(user)
+        await self.session.commit()
+        await self.session.refresh(user)
+        return UserPublic.from_user(user)
+
+    @staticmethod
+    def _require_user(auth_context: Optional[AuthContext]) -> User:
         if not auth_context:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Access token expired"
             )
-        return UserPublic(
-            id=str(auth_context.user.id),
-            name=auth_context.user.name,
-            email=auth_context.user.email
-        )
+        return auth_context.user
 
     def _build_response(
         self, 
@@ -245,11 +256,7 @@ class AuthService:
         response = AuthResponse(
             access_token=access_token,
             redirect_url=redirect_url,
-            user=UserPublic(
-                id=str(user.id),
-                name=user.name,
-                email=user.email
-            )
+            user=UserPublic.from_user(user)
         )
         return response, refresh_token
 

@@ -14,6 +14,9 @@ export const paths = {
   schedule: {
     getHref: () => '/schedule',
   },
+  settings: {
+    getHref: () => '/settings',
+  },
   tasks: {
     new: {
       getHref: (date?: string) => (date ? `/tasks/new?date=${date}` : '/tasks/new'),

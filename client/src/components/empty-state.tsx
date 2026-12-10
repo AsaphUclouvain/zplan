@@ -18,7 +18,7 @@ export function EmptyState({
 }) {
   return (
     <div className={cn("flex flex-col items-center justify-center gap-2 px-4 py-8 text-center", className)}>
-      <span className="mb-1 flex size-10 items-center justify-center rounded-xl border bg-white text-subtle-foreground shadow-[0_1px_2px_oklch(0.2_0.01_260/0.05)]">
+      <span className="mb-1 flex size-10 items-center justify-center rounded-xl border bg-card text-subtle-foreground shadow-[0_1px_2px_oklch(0.2_0.01_260/0.05)]">
         <Icon className="size-[18px]" />
       </span>
       <p className="text-[13px] font-medium">{title}</p>

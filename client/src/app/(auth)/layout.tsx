@@ -23,7 +23,7 @@ const blocks = [
 
 function WeekPreview() {
     return (
-        <div className="w-full max-w-[460px] rounded-2xl border bg-white p-4 shadow-[0_24px_60px_-24px_oklch(0.3_0.05_196/0.35)]">
+        <div className="w-full max-w-[460px] rounded-2xl border bg-card p-4 shadow-[0_24px_60px_-24px_oklch(0.3_0.05_196/0.35)]">
             <div className="mb-3 flex items-center justify-between">
                 <p className="text-[13px] font-semibold">This week</p>
                 <p className="tabular text-xs text-muted-foreground">11 h 30 booked</p>
@@ -52,7 +52,7 @@ function WeekPreview() {
 
 const AuthLayout = ({ children }: AuthLayoutProps) => {
     return (
-        <main className="grid min-h-screen bg-white lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+        <main className="grid min-h-screen bg-card lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
             <div className="flex min-h-screen flex-col">
                 <nav className="flex h-16 items-center justify-between px-5 md:px-8">
                     <Link href="/" aria-label="Z Plan"><Logo /></Link>

@@ -28,7 +28,7 @@ export const GoalListItem = () => {
     ) : status === 'error' ? (
         <p className="text-sm text-destructive">{error?.message}</p>
     ) : empty ? (
-        <div className="rounded-xl border border-dashed bg-white">
+        <div className="rounded-xl border border-dashed bg-card">
           <EmptyState
             icon={TargetIcon}
             title="No goal yet"
@@ -38,7 +38,7 @@ export const GoalListItem = () => {
           />
         </div>
     ) : (
-        <div className="overflow-hidden rounded-xl border bg-white">
+        <div className="overflow-hidden rounded-xl border bg-card">
         <div className="hidden items-center gap-3 border-b bg-muted/40 px-5 py-2 text-xs text-muted-foreground md:flex">
             <span className="flex-1 pl-5.5">Goal</span>
             <span className="w-44 pr-6">Progress</span>

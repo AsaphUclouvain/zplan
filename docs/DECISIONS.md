@@ -136,6 +136,12 @@ Dates are when the decision landed in code or was settled in discussion. Newest 
 - **Rejected:** a merge commit (nothing on `main` was missing from `feat/free-tier`, so a fast-forward keeps the history straight); deploying the preview before merging.
 - **When:** 10 December 2026.
 
+### D29. Changes now go straight to `main` and are redeployed
+- **What:** after each push, the work on `feat/free-tier` is merged into `main` (a fast-forward) and both Render services are redeployed, without waiting for a review. Every change is followed by a refactor review against the codebase. This replaces the review step in D18; `feat/free-tier` stays as the working branch and Render still builds from it, so both branches always point at the same commit.
+- **Why:** the owner has no time to review every change while the app has no users; a refactor review after each change keeps the codebase clean instead.
+- **Rejected:** keeping review-before-merge (blocks the work); deleting `feat/free-tier` now (Render builds from it).
+- **When:** 10 December 2026.
+
 ## Look
 
 ### D19. No thick accent border on only the left side of a card or section
@@ -185,3 +191,9 @@ Dates are when the decision landed in code or was settled in discussion. Newest 
 - **Why:** a first visit should show what the app does; a multi-step form reads best without the sidebar around it.
 - **Rejected:** a marketing landing page (not needed for the free tier yet); keeping the separate unstyled step pages.
 - **When:** 10 December 2026 (a7e2b9b).
+
+### D28. A small Settings page: theme, time format, account
+- **What:** a gear at the foot of the sidebar (and "Settings" in the avatar menu) opens `/settings`, one short page with two cards. **Appearance:** Light, Dark or System (follows the device), shown as small drawings of the app; and a 12-hour or 24-hour clock, used by the calendar, the agenda on Home, the goal page, the backlog's booking bar and the sessions to confirm. **Account:** the display name (4 to 50 characters, saved with `PATCH /api/v1/auth/me`), the email, the sign-in method (Google or email and password) and Log out. The theme and clock are kept in the browser (`localStorage`: `theme` from next-themes, `zplan.timeFormat`); the name is kept on the server. Light stays the default. Dark mode is a second set of the same design tokens in `globals.css`; the few hard-coded white and grey values in pages and calendar CSS were replaced by tokens (`--card`, `--secondary`, `--surface-sunken`, `--unavailable`, and `--tint-base` / `--tint-ink` for the goal-colour tints), so every page follows the theme.
+- **Why:** a theme is the one setting people expect; the clock format is the other thing that changes how every screen reads. Display choices belong to the device (a phone in dark mode, a laptop in light), and keeping them in the browser needs no migration and no request on each page. The name rule lives in one place on each side (`is_valid_name` in the API, `features/settings/constants.ts` in the web app) and sign-up uses the same rule.
+- **Rejected:** storing the theme on the account (needs a migration, and would flash the wrong theme until the user loads); changing email or password here (needs re-verification flows the free tier does not have yet); week-start and notification switches (nothing in the app uses them yet, so they would do nothing); a settings dialog instead of a page (a page has its own address and room to grow).
+- **When:** 10 December 2026.

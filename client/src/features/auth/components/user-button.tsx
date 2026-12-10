@@ -1,6 +1,8 @@
 "use client";
 
-import { Loader, LogOut } from "lucide-react";
+import Link from "next/link";
+import { Loader, LogOut, SettingsIcon } from "lucide-react";
+import { paths } from "@/config/local-paths";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
     DropdownMenu,
@@ -51,13 +53,19 @@ export const UserButton = () => {
                         </AvatarFallback>
                     </Avatar>
                     <div className="flex flex-col items-center justify-center">
-                        <p className="text-sm font-medium text-neutral-900">
+                        <p className="text-sm font-medium text-foreground">
                             {name || "User"}
                         </p>
-                        <p className="text-xs text-neutral-500">{email}</p>
+                        <p className="text-xs text-muted-foreground">{email}</p>
                     </div>
                 </div>
                 <DottedSeparator className="mb-1" />
+                <DropdownMenuItem asChild className="h-9 cursor-pointer">
+                    <Link href={paths.settings.getHref()}>
+                        <SettingsIcon className="size-4 mr-2" />
+                        Settings
+                    </Link>
+                </DropdownMenuItem>
                 <DropdownMenuItem
                 onClick={() => logout()}
                 className="h-9 flex items-center justify-center text-destructive font-medium cursor-pointer"

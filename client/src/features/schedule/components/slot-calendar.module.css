@@ -31,9 +31,9 @@
 
 /* ---- calendar shell: FullCalendar's classic theme, repainted with the app's palette ---- */
 .calendarShell {
-  --fc-classic-button: #fff;
+  --fc-classic-button: var(--card);
   --fc-classic-button-border: var(--input);
-  --fc-classic-button-strong: oklch(0.955 0.004 250);
+  --fc-classic-button-strong: var(--accent);
   --fc-classic-button-strong-border: var(--border-strong);
   --fc-classic-button-outline: color-mix(in oklch, var(--ring) 40%, transparent);
   --fc-classic-button-foreground: var(--foreground);
@@ -42,10 +42,10 @@
   --fc-classic-highlight: color-mix(in oklch, var(--primary) 12%, transparent);
   --fc-classic-today: color-mix(in oklch, var(--primary) 3%, transparent);
   --fc-classic-now: var(--destructive);
-  --fc-classic-background: #fff;
-  --fc-classic-faint: oklch(0.2 0.01 260 / 0.025);
-  --fc-classic-muted: oklch(0.2 0.01 260 / 0.05);
-  --fc-classic-strong: oklch(0.2 0.01 260 / 0.09);
+  --fc-classic-background: var(--card);
+  --fc-classic-faint: color-mix(in oklch, var(--foreground) 2.5%, transparent);
+  --fc-classic-muted: color-mix(in oklch, var(--foreground) 5%, transparent);
+  --fc-classic-strong: color-mix(in oklch, var(--foreground) 9%, transparent);
   --fc-classic-foreground: var(--foreground);
   --fc-classic-faint-foreground: var(--subtle-foreground);
   --fc-classic-muted-foreground: var(--muted-foreground);
@@ -54,7 +54,7 @@
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--card);
   font-size: 13px;
 }
 
@@ -96,9 +96,9 @@
   padding: 3px 6px 3px 8px;
   border-radius: 6px;
   overflow: hidden;
-  color: color-mix(in oklch, var(--g, var(--primary)) 72%, black);
-  background: color-mix(in oklch, var(--g, var(--primary)) 16%, white);
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--g, var(--primary)) 28%, white);
+  color: color-mix(in oklch, var(--g, var(--primary)) 72%, var(--tint-ink));
+  background: color-mix(in oklch, var(--g, var(--primary)) 16%, var(--tint-base));
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--g, var(--primary)) 28%, var(--tint-base));
   transition: box-shadow 0.15s ease, background 0.15s ease;
 }
 
@@ -107,12 +107,12 @@
 }
 
 .stubMine:hover {
-  background: color-mix(in oklch, var(--g, var(--primary)) 22%, white);
+  background: color-mix(in oklch, var(--g, var(--primary)) 22%, var(--tint-base));
 }
 
 .stubDone {
   color: var(--muted);
-  background: oklch(0.97 0.003 250);
+  background: var(--secondary);
   box-shadow: inset 0 0 0 1px var(--line);
   text-decoration: line-through;
   text-decoration-color: var(--border-strong);
@@ -120,7 +120,7 @@
 
 .stubReserved {
   color: var(--muted);
-  background: repeating-linear-gradient(135deg, oklch(0.96 0.003 250), oklch(0.96 0.003 250) 5px, oklch(0.98 0.002 250) 5px, oklch(0.98 0.002 250) 10px);
+  background: repeating-linear-gradient(135deg, var(--secondary), var(--secondary) 5px, var(--surface-sunken) 5px, var(--surface-sunken) 10px);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
@@ -168,12 +168,12 @@
 }
 
 .dayPast {
-  background: oklch(0.985 0.002 250);
+  background: var(--surface-sunken);
 }
 
 /* While a slot is dragged: the days outside its window. */
 .dayOutOfWindow {
-  background: repeating-linear-gradient(135deg, oklch(0.2 0.01 260 / 0.045), oklch(0.2 0.01 260 / 0.045) 6px, transparent 6px, transparent 12px);
+  background: repeating-linear-gradient(135deg, color-mix(in oklch, var(--foreground) 4.5%, transparent), color-mix(in oklch, var(--foreground) 4.5%, transparent) 6px, transparent 6px, transparent 12px);
 }
 
 .dayHeaderPast {

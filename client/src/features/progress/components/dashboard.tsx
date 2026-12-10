@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { SectionLabel } from "@/components/page-header";
 import { addDays, formatMinutes, toDateKey } from "@/lib/dates";
+import { useFormatTime } from "@/lib/preferences";
 import { goalStyle } from "@/lib/goal-color";
 import { cn } from "@/lib/utils";
 import { paths } from "@/config/local-paths";
@@ -35,7 +36,6 @@ function greeting(h: number) {
   return "Good evening";
 }
 
-const time = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
 /** One figure in the strip of four: a label, the number, and a small line under it. */
 function Metric({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "up" | "down" }) {
@@ -54,6 +54,7 @@ function Metric({ label, value, hint, tone }: { label: string; value: string; hi
 
 /** Today's booked sessions on a thin timeline, like a day planner. */
 function Agenda({ slots, loading, now }: { slots: UserScheduleSlotPublic[]; loading: boolean; now: number }) {
+  const time = useFormatTime();
   if (loading) return <div className="h-28 animate-pulse rounded-lg bg-muted" />;
   if (!slots.length) {
     return (
@@ -117,7 +118,7 @@ function Agenda({ slots, loading, now }: { slots: UserScheduleSlotPublic[]; load
 }
 
 function Panel({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <section className={cn("rounded-xl border bg-white p-4 md:p-5", className)}>{children}</section>;
+  return <section className={cn("rounded-xl border bg-card p-4 md:p-5", className)}>{children}</section>;
 }
 
 export function Dashboard() {
@@ -189,7 +190,7 @@ export function Dashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 divide-border overflow-hidden rounded-xl border bg-white lg:grid-cols-4 lg:divide-x [&>*:nth-child(-n+2)]:border-b lg:[&>*:nth-child(-n+2)]:border-b-0 [&>*:nth-child(odd)]:border-r lg:[&>*:nth-child(odd)]:border-r-0">
+      <div className="grid grid-cols-2 divide-border overflow-hidden rounded-xl border bg-card lg:grid-cols-4 lg:divide-x [&>*:nth-child(-n+2)]:border-b lg:[&>*:nth-child(-n+2)]:border-b-0 [&>*:nth-child(odd)]:border-r lg:[&>*:nth-child(odd)]:border-r-0">
         <Metric
           label="Done, last 7 days"
           value={formatMinutes(doneWeek)}

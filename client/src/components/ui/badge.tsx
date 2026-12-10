@@ -12,8 +12,8 @@ const badgeVariants = cva(
         default: "bg-primary-soft text-primary",
         secondary: "bg-muted text-muted-foreground",
         destructive:
-          "bg-[color-mix(in_oklch,var(--destructive)_10%,white)] text-destructive",
-        outline: "border-border bg-white text-muted-foreground",
+          "bg-[color-mix(in_oklch,var(--destructive)_10%,var(--tint-base))] text-destructive",
+        outline: "border-border bg-card text-muted-foreground",
         ghost: "text-muted-foreground hover:text-foreground",
         link: "text-foreground underline-offset-4 hover:underline",
       },

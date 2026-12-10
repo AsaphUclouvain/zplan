@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { errorDetail } from "@/lib/errors";
 import { inWindow, toDateKey } from "@/lib/dates";
+import { useFormatTime, type TimeFormatter } from "@/lib/preferences";
 import { paths } from "@/config/local-paths";
 import type { WorkSessionPublic } from "../api/use-backlog";
 import { useBacklog, useDeleteWorkSession, useMoveBacklogWorkSession } from "../api/use-backlog";
@@ -21,11 +22,9 @@ function durationMinutes(start: string, end: string): number {
   return (new Date(end).getTime() - new Date(start).getTime()) / 60_000;
 }
 
-function formatSlot(start: string, end: string): string {
-  const s = new Date(start);
-  const e = new Date(end);
-  const t = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-  return `${s.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}, ${t(s)} – ${t(e)}`;
+function formatSlot(start: string, end: string, t: TimeFormatter): string {
+  const day = new Date(start).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+  return `${day}, ${t(start)} – ${t(end)}`;
 }
 
 /** The session list with `drop` applied: moved to its day at its place, both days renumbered. */
@@ -44,6 +43,7 @@ function applyDrop(list: WorkSessionPublic[], drop: BacklogDrop): WorkSessionPub
 }
 
 export function BacklogPicking() {
+  const formatTime = useFormatTime();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -116,12 +116,12 @@ export function BacklogPicking() {
   return (
     <div className="flex flex-col gap-4">
       {picking && start && end ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[color-mix(in_oklch,var(--primary)_25%,white)] bg-primary-soft px-4 py-3 text-[13px]">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white text-primary shadow-[0_1px_2px_oklch(0.2_0.01_260/0.06)]">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[color-mix(in_oklch,var(--primary)_25%,var(--tint-base))] bg-primary-soft px-4 py-3 text-[13px]">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-card text-primary shadow-[0_1px_2px_oklch(0.2_0.01_260/0.06)]">
             <MousePointerClickIcon className="size-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-medium">Pick a session for {formatSlot(start, end)}</p>
+            <p className="font-medium">Pick a session for {formatSlot(start, end, formatTime)}</p>
             <p className="text-xs text-muted-foreground">
               Sessions that need at most {Math.round(slotDuration)} min and may go on that day can be picked.
             </p>

@@ -8,19 +8,18 @@ import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/empty-state";
 import { errorDetail } from "@/lib/errors";
 import { formatMinutes } from "@/lib/dates";
+import { useFormatTime, type TimeFormatter } from "@/lib/preferences";
 import { goalStyle } from "@/lib/goal-color";
 import { useConfirmSession, useSessionsToConfirm, type SessionToConfirm } from "../api/use-progress";
 
-function when(s: SessionToConfirm): string {
-  const start = new Date(s.start_time);
-  const end = new Date(s.end_time);
-  const day = start.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-  const t = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-  return `${day}, ${t(start)} – ${t(end)}`;
+function when(s: SessionToConfirm, t: TimeFormatter): string {
+  const day = new Date(s.start_time).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  return `${day}, ${t(s.start_time)} – ${t(s.end_time)}`;
 }
 
 function ConfirmRow({ session }: { session: SessionToConfirm }) {
   const confirm = useConfirmSession();
+  const formatTime = useFormatTime();
   const [minutes, setMinutes] = useState(String(session.planned_minutes));
   const value = Number(minutes);
   const valid = minutes !== "" && Number.isInteger(value) && value >= 0 && value <= 1440;
@@ -41,7 +40,7 @@ function ConfirmRow({ session }: { session: SessionToConfirm }) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-medium">{session.title}</p>
           <p className="tabular text-xs text-muted-foreground">
-            {when(session)} · planned {formatMinutes(session.planned_minutes)}
+            {when(session, formatTime)} · planned {formatMinutes(session.planned_minutes)}
           </p>
         </div>
       </div>

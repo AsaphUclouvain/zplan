@@ -95,7 +95,7 @@ export const NotificationList = () => {
             />
 
             {total === 0 ? (
-                <div className="rounded-xl border border-dashed bg-white">
+                <div className="rounded-xl border border-dashed bg-card">
                     <EmptyState
                         icon={BellOffIcon}
                         title="No notifications yet"
@@ -104,7 +104,7 @@ export const NotificationList = () => {
                     />
                 </div>
             ) : (
-                <div className="flex flex-col divide-y overflow-hidden rounded-xl border bg-white">
+                <div className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
                     {data.pages.flatMap((page) => page.data).map((item) => (
                         <NotificationItem key={item.id} notification={item} />
                     ))}

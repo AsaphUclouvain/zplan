@@ -60,7 +60,7 @@ function StepHeader({ index }: { index: number }) {
             key={step.title}
             className={cn(
               "h-1 flex-1 rounded-full transition-colors duration-300",
-              i < index ? "bg-primary" : i === index ? "bg-[color-mix(in_oklch,var(--primary)_55%,white)]" : "bg-muted"
+              i < index ? "bg-primary" : i === index ? "bg-[color-mix(in_oklch,var(--primary)_55%,var(--tint-base))]" : "bg-muted"
             )}
           />
         ))}
@@ -160,7 +160,7 @@ function GoalForm({ index }: { index: number }) {
 export function GoalStepsSetting({ index }: { index: number }) {
   const isClient = useIsClient();
   return (
-    <div className="w-full max-w-lg rounded-2xl border bg-white p-5 shadow-[0_16px_40px_-20px_oklch(0.2_0.01_260/0.18)] sm:p-7">
+    <div className="w-full max-w-lg rounded-2xl border bg-card p-5 shadow-[0_16px_40px_-20px_oklch(0.2_0.01_260/0.18)] sm:p-7">
       {isClient ? <GoalForm index={index} /> : <div className="h-64 animate-pulse rounded-xl bg-muted" />}
     </div>
   );

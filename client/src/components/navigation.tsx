@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BellIcon, CalendarDaysIcon, HouseIcon, InboxIcon, TargetIcon } from "lucide-react";
+import { BellIcon, CalendarDaysIcon, HouseIcon, InboxIcon, SettingsIcon, TargetIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const routes = [
@@ -13,6 +13,8 @@ export const routes = [
   { label: "Notifications", href: "/notifications", icon: BellIcon, subtitle: "Reminders and check-ins" },
   // Pages reached from the others, not in the menu.
   { label: "Task", href: "/tasks", hidden: true, subtitle: "Everything for one task" },
+  // Reached from the gear at the foot of the sidebar and from the account menu.
+  { label: "Settings", href: "/settings", icon: SettingsIcon, hidden: true, subtitle: "Theme, clock and account" },
 ] as const;
 
 /** The route a path belongs to: "/goals/abc" belongs to "/goals". */
@@ -42,7 +44,7 @@ export const Navigation = ({ onNavigate }: { onNavigate?: () => void }) => {
               aria-current={isActive ? "page" : undefined}
               className={cn(
                 "flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-foreground",
-                isActive && "bg-white text-foreground shadow-[0_0_0_1px_var(--border),0_1px_2px_oklch(0.2_0.01_260/0.05)] hover:bg-white"
+                isActive && "bg-card text-foreground shadow-[0_0_0_1px_var(--border),0_1px_2px_oklch(0.2_0.01_260/0.05)] hover:bg-card"
               )}
             >
               <Icon className={cn("size-4", isActive ? "text-primary" : "text-subtle-foreground")} strokeWidth={2} />

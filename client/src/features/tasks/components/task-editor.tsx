@@ -75,7 +75,7 @@ export function StepList({
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-white">
+    <div className="overflow-hidden rounded-xl border bg-card">
       {steps.length > 0 && (
         <ul className="flex flex-col divide-y">
           {steps.map((step) => (
@@ -154,7 +154,7 @@ export function ResourceList({
       {resources.length > 0 && (
         <ul className="grid gap-2 sm:grid-cols-2">
           {resources.map((r) => (
-            <li key={r.key} className="group flex items-center gap-3 rounded-xl border bg-white px-3 py-2.5 text-[13px] transition-colors hover:border-border-strong">
+            <li key={r.key} className="group flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5 text-[13px] transition-colors hover:border-border-strong">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                 {r.url ? <Link2Icon className="size-4" /> : <BookmarkIcon className="size-4" />}
               </span>

@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PlusIcon } from "lucide-react";
+import { PlusIcon, SettingsIcon } from "lucide-react";
 
 import { Navigation } from "./navigation";
 import { Logo } from "./logo";
 import { useGetListGoal } from "@/features/goals/api/use-get-list-goals";
 import { goalStyle } from "@/lib/goal-color";
 import { cn } from "@/lib/utils";
+import { paths } from "@/config/local-paths";
 
 /** The user's goals, each with its colour: the same dot marks its sessions everywhere. */
 function GoalShortcuts({ onNavigate }: { onNavigate?: () => void }) {
@@ -32,7 +33,7 @@ function GoalShortcuts({ onNavigate }: { onNavigate?: () => void }) {
                 style={goalStyle(g.id)}
                 className={cn(
                   "group flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-foreground",
-                  active && "bg-white text-foreground shadow-[0_0_0_1px_var(--border)] hover:bg-white"
+                  active && "bg-card text-foreground shadow-[0_0_0_1px_var(--border)] hover:bg-card"
                 )}
               >
                 <span className="goal-dot size-2 shrink-0 rounded-full" aria-hidden />
@@ -47,6 +48,27 @@ function GoalShortcuts({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+/** The small gear at the foot of the sidebar. */
+function SettingsLink({ onNavigate }: { onNavigate?: () => void }) {
+  const active = (usePathname() ?? "").startsWith(paths.settings.getHref());
+  return (
+    <div className="border-t border-sidebar-border pt-2">
+      <Link
+        href={paths.settings.getHref()}
+        onClick={onNavigate}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-foreground",
+          active && "bg-card text-foreground shadow-[0_0_0_1px_var(--border)] hover:bg-card"
+        )}
+      >
+        <SettingsIcon className={cn("size-4", active ? "text-primary" : "text-subtle-foreground")} />
+        Settings
+      </Link>
+    </div>
+  );
+}
+
 export const Sidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
   return (
     <aside className="flex h-full w-full flex-col bg-sidebar px-3 pt-4 pb-3">
@@ -56,7 +78,7 @@ export const Sidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
       <Link
         href="/add-goal?step=0"
         onClick={onNavigate}
-        className="mb-3 flex h-8 items-center gap-2 rounded-md border border-input bg-white px-2 text-[13px] font-medium text-foreground shadow-[0_1px_2px_oklch(0.2_0.01_260/0.05)] transition-colors hover:bg-muted"
+        className="mb-3 flex h-8 items-center gap-2 rounded-md border border-input bg-card px-2 text-[13px] font-medium text-foreground shadow-[0_1px_2px_oklch(0.2_0.01_260/0.05)] transition-colors hover:bg-muted"
       >
         <span className="flex size-4 items-center justify-center rounded bg-primary text-primary-foreground">
           <PlusIcon className="size-3" strokeWidth={2.5} />
@@ -67,9 +89,10 @@ export const Sidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
       <div className="min-h-0 flex-1 overflow-y-auto">
         <GoalShortcuts onNavigate={onNavigate} />
       </div>
-      <p className="px-2 pt-3 text-[11px] leading-relaxed text-subtle-foreground">
+      <p className="px-2 pt-3 pb-2 text-[11px] leading-relaxed text-subtle-foreground">
         Plan around the time you really have. Only confirmed time counts.
       </p>
+      <SettingsLink onNavigate={onNavigate} />
     </aside>
   );
 };

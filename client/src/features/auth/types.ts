@@ -6,6 +6,7 @@ export interface CurrentUser {
   id: string;
   name: string;
   email: string;
+  auth_provider: "direct" | "google";
 }
 
 /** Backend schema AuthResponse (login, register, refresh). */

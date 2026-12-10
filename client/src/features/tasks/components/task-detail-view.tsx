@@ -178,7 +178,7 @@ export function TaskDetailView({ id }: { id: string }) {
         </div>
 
         <aside className="flex flex-col gap-4">
-          <div className="rounded-xl border bg-white p-4">
+          <div className="rounded-xl border bg-card p-4">
             <div className="flex items-center gap-3">
               <ProgressRing value={pct} size={44} stroke={4} showLabel />
               <div>

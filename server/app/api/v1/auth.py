@@ -2,7 +2,7 @@ from typing import Optional
 from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, Response, Cookie, HTTPException
 from fastapi.responses import RedirectResponse
-from app.schemas.auth import UserLogin, UserRegister, UserPublic
+from app.schemas.auth import UserLogin, UserRegister, UserPublic, UserUpdate
 from app.services.auth import AuthService
 from app.services.oauth import OAuthService, safe_continue_path
 from app.core.config import settings
@@ -52,6 +52,14 @@ async def me(
     auth_service: AuthService = Depends(get_auth_service),
 ) -> UserPublic:
     return auth_service.get_me(auth_context)
+
+@router.patch("/me", response_model=UserPublic)
+async def update_me(
+    data: UserUpdate,
+    auth_context: Optional[AuthContext] = Depends(resolve_active_user),
+    auth_service: AuthService = Depends(get_auth_service),
+) -> UserPublic:
+    return await auth_service.update_me(data, auth_context)
 
 @router.post("/logout", status_code=204)
 async def logout(

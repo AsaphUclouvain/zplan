@@ -11,7 +11,7 @@ export const Navbar = () => {
   const Icon = "icon" in route ? route.icon : null;
 
   return (
-    <nav className="sticky top-0 z-20 flex h-13 shrink-0 items-center gap-3 border-b bg-white/85 px-4 backdrop-blur-md md:px-6">
+    <nav className="sticky top-0 z-20 flex h-13 shrink-0 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur-md md:px-6">
       <MobileSidebar />
       <div className="flex min-w-0 flex-1 items-center gap-2 text-[13px]">
         {Icon && <Icon className="size-4 text-subtle-foreground" />}

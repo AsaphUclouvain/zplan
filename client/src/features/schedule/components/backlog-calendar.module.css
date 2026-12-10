@@ -30,7 +30,7 @@
   align-items: center;
   border: 1px solid var(--input);
   border-radius: 8px;
-  background: #fff;
+  background: var(--card);
   box-shadow: 0 1px 2px oklch(0.2 0.01 260 / 0.05);
   overflow: hidden;
 }
@@ -56,7 +56,7 @@
 }
 
 .navBtn:hover:not(:disabled) {
-  background: var(--muted-bg, oklch(0.965 0.003 250));
+  background: var(--muted-bg, var(--secondary));
 }
 
 .navBtn:disabled {
@@ -72,7 +72,7 @@
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--card);
   scroll-snap-type: x proximity;
 }
 
@@ -92,16 +92,16 @@
 }
 
 .dayColToday {
-  background: color-mix(in oklch, var(--accent-c) 3%, #fff);
+  background: color-mix(in oklch, var(--accent-c) 3%, var(--card));
 }
 
 .dayColPicking {
-  background: color-mix(in oklch, var(--accent-c) 6%, #fff);
+  background: color-mix(in oklch, var(--accent-c) 6%, var(--card));
   box-shadow: inset 0 0 0 2px color-mix(in oklch, var(--accent-c) 45%, transparent);
 }
 
 .dayColPast {
-  background: oklch(0.985 0.002 250);
+  background: var(--surface-sunken);
 }
 
 .dayHeader {
@@ -141,7 +141,7 @@
   font-size: 11px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-  background: oklch(0.965 0.003 250);
+  background: var(--secondary);
   padding: 1px 6px;
   border-radius: 999px;
 }
@@ -175,7 +175,7 @@
   position: relative;
   width: 100%;
   border-radius: 8px;
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--line);
   box-shadow: 0 1px 2px oklch(0.2 0.01 260 / 0.05);
   cursor: grab;
@@ -186,7 +186,7 @@
 }
 
 .workSessionTask {
-  background: #fff;
+  background: var(--card);
 }
 
 .workSession:hover {
@@ -293,7 +293,7 @@
 
 .skeleton {
   border-radius: 8px;
-  background: oklch(0.965 0.003 250);
+  background: var(--secondary);
   animation: pulse 1.6s ease-in-out infinite;
 }
 

@@ -97,11 +97,7 @@ class OAuthService:
         response = AuthResponse(
             access_token=access_token,
             redirect_url=redirect_url,
-            user=UserPublic(
-                id=str(user.id),
-                name=user.name,
-                email=user.email,
-            ),
+            user=UserPublic.from_user(user),
         )
         return response, refresh_token
 

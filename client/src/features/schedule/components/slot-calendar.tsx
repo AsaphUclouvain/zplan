@@ -33,11 +33,13 @@ import type {
 } from "@/lib/types";
 
 import { inWindow, toDateKey, windowLabel } from "@/lib/dates";
+import { formatHour, useTimeFormat } from "@/lib/preferences";
 import { goalColor } from "@/lib/goal-color";
 import styles from "./slot-calendar.module.css";
 import { useRollingWindow } from "../hooks/use-rolling-window";
 
-const UNAVAILABLE_COLOR = "oklch(0.94 0.004 260)";
+// A theme token (globals.css), so the past part of today follows light and dark.
+const UNAVAILABLE_COLOR = "var(--unavailable)";
 /** A tap books the same length a mouse click does: one snap step. */
 const TAP_SLOT_MS = 15 * 60 * 1000;
 /** Press this long on a phone to drag out a longer range or move a slot. */
@@ -83,6 +85,7 @@ export default function SlotCalendar({
   const [pending, setPending] = useState(false);
   const locked = busy || pending;
   const { now, startOfToday, visibleDays } = useRollingWindow();
+  const timeFormat = useTimeFormat();
   // The window of the slot being dragged: other days are dimmed meanwhile.
   const [dragWindow, setDragWindow] = useState<{ start: string; end: string | null } | null>(null);
   // FullCalendar selects on touch only after a long press, so a quick finger
@@ -310,9 +313,8 @@ export default function SlotCalendar({
           slotDuration="00:30:00"
           snapDuration="00:15:00"
           slotHeaderInterval="01:00:00"
-          slotHeaderContent={(d: SlotHeaderInfo) =>
-            d.date.toLocaleString("en-US", { hour: "numeric", hour12: true })
-          }
+          slotHeaderContent={(d: SlotHeaderInfo) => formatHour(d.date, timeFormat)}
+          eventTimeFormat={{ hour: "numeric", minute: "2-digit", hour12: timeFormat === "12h" }}
           dayLaneClass={(info: DayLaneInfo) =>
             info.isPast
               ? styles.dayPast
