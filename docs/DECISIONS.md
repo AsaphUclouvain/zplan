@@ -130,6 +130,12 @@ Dates are when the decision landed in code or was settled in discussion. Newest 
 - **Rejected:** one branch per change; pushing to `main` directly.
 - **When:** 8 to 9 December 2026.
 
+### D27. First merge of `feat/free-tier` into `main`, with the redesign
+- **What:** on the owner's instruction, `feat/free-tier` (the free-tier work and the D20 to D26 redesign) was merged into `main` as a fast-forward, so both branches point at the same commit, and the preview was redeployed from it. `feat/free-tier` stays the review branch for the next round of work and starts again from this `main`.
+- **Why:** the owner chose to ship the redesign now rather than review it on the preview first.
+- **Rejected:** a merge commit (nothing on `main` was missing from `feat/free-tier`, so a fast-forward keeps the history straight); deploying the preview before merging.
+- **When:** 10 December 2026.
+
 ## Look
 
 ### D19. No thick accent border on only the left side of a card or section
