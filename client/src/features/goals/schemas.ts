@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { addDays, addMonths } from "@/lib/dates";
 import { MAX_SESSION_MINUTES, MIN_SESSION_MINUTES } from "./constants";
 
 /** Midnight of the same local day, as a timestamp. */
 const dayOf = (d: Date): number => new Date(d).setHours(0, 0, 0, 0);
 
-const DAY_STEP = { daily: 1, weekly: 7, monthly: 30 } as const;
+const DAY_STEP = { daily: 1, weekly: 7 } as const;
 
 export const FREQUENCIES = ["daily", "weekly", "monthly", "n_days", "irregular"] as const;
 export type Frequency = (typeof FREQUENCIES)[number];
@@ -48,16 +49,26 @@ const goalFields = z.object({
 
 type GoalValues = z.output<typeof goalFields>;
 
-/** Every day (as a midnight timestamp) on which the goal plans a session. */
+/**
+ * Every day (as a midnight timestamp) on which the goal plans a session.
+ * Mirrors server/app/services/recurrence.py: the n-th day is counted from
+ * the start date, never from the previous one (D30).
+ */
 function workDaysOf(data: GoalValues): Set<number> {
-  const days = new Set([dayOf(data.start_date)]);
+  const start = new Date(dayOf(data.start_date));
+  const days = new Set([start.getTime()]);
   if (data.frequency === "irregular") {
     data.list_dates?.forEach((d) => days.add(dayOf(d)));
     return days;
   }
-  const step = data.frequency === "n_days" ? data.frequency_value || 1 : DAY_STEP[data.frequency];
-  for (const d = new Date(data.start_date); d <= data.deadline; d.setDate(d.getDate() + step)) {
-    days.add(dayOf(d));
+  const frequency = data.frequency;
+  const nth =
+    frequency === "monthly"
+      ? (n: number) => addMonths(start, n)
+      : (n: number) => addDays(start, n * (frequency === "n_days" ? data.frequency_value || 1 : DAY_STEP[frequency]));
+  const end = dayOf(data.deadline);
+  for (let n = 1, d = nth(1); d.getTime() <= end; n += 1, d = nth(n)) {
+    days.add(d.getTime());
   }
   return days;
 }

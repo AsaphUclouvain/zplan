@@ -107,6 +107,28 @@ Example:
 
 After the goal is created, the application automatically schedules work sessions according to the selected frequency.
 
+The n-th session date is always counted from the **start date**, never from the previous session (`app/services/recurrence.py`, decision D30):
+
+| Frequency | n-th session (n = 0, 1, 2, ...) |
+|---|---|
+| Daily | start + n days |
+| Weekly | start + 7n days |
+| Every N days | start + N·n days |
+| Monthly | start + n calendar months, same day number; if the month is too short, its last day |
+| Irregular | the dates the user picked |
+
+Sessions stop at the deadline (the deadline itself is included).
+
+Monthly examples:
+
+```
+start 10 Dec 2026 → 10 Dec, 10 Jan, 10 Feb, 10 Mar, 10 Apr   (gaps 31, 31, 28, 31 days)
+start 31 Jan 2027 → 31 Jan, 28 Feb, 31 Mar, 30 Apr, 31 May   (the clamp to 28 Feb does not stick)
+start 30 Jan 2028 → 30 Jan, 29 Feb, 30 Mar                   (leap year)
+```
+
+The add-goal form runs the same rule (`addMonths` in `client/src/lib/dates.ts`) to check that each milestone has at least one session before it.
+
 Each session is inserted into the corresponding **Daily Backlog**, provided there is enough remaining time available that day.
 
 A **Daily Backlog** is the collection of work sessions that the user plans and organizes for a specific day.
@@ -199,7 +221,8 @@ API
   │   ├─ Calcul des dates selon frequency
   │   │   ├─ daily → chaque jour
   │   │   ├─ weekly → chaque semaine
-  │   │   ├─ monthly → chaque mois
+  │   │   ├─ monthly → même jour chaque mois, compté depuis start_date
+  │   │   │            (dernier jour du mois si trop court, D30)
   │   │   ├─ n_days → tous les N jours
   │   │   └─ irregular → list_dates
   │   │
@@ -276,4 +299,4 @@ API
 # Precision
 
 * No need of timezone for simple date object as when the user create a new goal
-* timezone is going to be used only at working session scheduling
+* timezone is going to be used only at working session scheduling

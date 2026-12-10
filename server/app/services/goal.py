@@ -12,7 +12,8 @@ from app.models.milestone import Milestone
 from app.models.user import User
 from app.schemas.work_session import WorkSessionStatus
 from app.models.work_session import WorkSession
-from datetime import date, timedelta
+from app.services.recurrence import occurrence_dates
+from datetime import date
 
 class GoalService:
     def __init__(self, session: AsyncSession) -> None:
@@ -75,17 +76,13 @@ class GoalService:
                     target_date=m.target_date
                 )
             )
-            
-        step = {
-            "daily": 1,
-            "weekly": 7,
-            "monthly": 30,
-            "n_days": data.frequency_value, 
-        }
+
         if data.frequency == GoalFrequency.irregular:
             work_days = data.list_dates
         else:
-            work_days = self._get_work_days(step=step[data.frequency.value], goal=goal)
+            work_days = occurrence_dates(
+                goal.start_date, goal.deadline, data.frequency, data.frequency_value
+            )
 
         work_sessions = []
         cur = 0
@@ -370,17 +367,3 @@ class GoalService:
             total=total,
             data=data
         )
-
-    def _get_work_days(
-        self,
-        step: int,
-        goal: Goal,
-    ) -> list[date]: 
-        work_days = []
-        current_date = goal.start_date
-
-        while current_date <= goal.deadline:
-            work_days.append(current_date)
-            current_date += timedelta(days=step)
-
-        return work_days

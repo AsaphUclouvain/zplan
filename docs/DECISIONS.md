@@ -68,6 +68,12 @@ Dates are when the decision landed in code or was settled in discussion. Newest 
 - **Rejected:** one global minimum for every goal.
 - **When:** 9 December 2026 (`388df47`).
 
+### D30. "Every month" means calendar months counted from the start date
+- **What:** a monthly goal stores only its start date and the rule "every month". Its n-th session falls n calendar months after the start, on the start's day number. When that month is too short, the session falls on the month's last day. Each date is computed from the start date, never from the previous session. Starting 10 December: 10 Dec, 10 Jan, 10 Feb, 10 Mar. Starting 31 January: 31 Jan, 28 Feb (29 in a leap year), 31 Mar, 30 Apr. Daily, weekly and every-N-days goals are also counted from the start (start + n × step), which gives the same days as before. The server (`app/services/recurrence.py`) and the add-goal form's checks (`addMonths` in `lib/dates.ts`) use the same rule.
+- **Why:** people expect a monthly task to stay on the same date, as subscriptions and calendar apps do. The gap between sessions is not stored: it follows the month being left (31 days from December, 28 from February).
+- **Rejected:** a fixed 30-day gap (the date drifts: 10 Dec, 9 Jan, 8 Feb...); chaining each date from the previous one (the clamp sticks: 31 Jan, 28 Feb, then 28 Mar forever); storing a per-month gap.
+- **When:** 10 December 2026, settled in discussion and implemented the same day. Goals created before this keep the sessions they already have.
+
 ## Forms
 
 ### D10. Drafts are kept until the form is submitted or cancelled, then cleared

@@ -12,6 +12,18 @@ export function addDays(d: Date, n: number): Date {
   return copy;
 }
 
+/**
+ * `start` moved `n` calendar months on, at local midnight, clamped to the
+ * month's last day: Jan 31 + 1 → Feb 28, Jan 31 + 2 → Mar 31 (D30).
+ * Always count from the original start, never from a clamped date.
+ */
+export function addMonths(start: Date, n: number): Date {
+  const year = start.getFullYear();
+  const month = start.getMonth() + n;
+  const lastDay = new Date(year, month + 1, 0).getDate();
+  return new Date(year, month, Math.min(start.getDate(), lastDay));
+}
+
 /** A YYYY-MM-DD key read as that local day at midnight. */
 export function fromDateKey(key: string): Date {
   const [y, m, d] = key.split("-").map(Number);
