@@ -27,7 +27,7 @@ class UserGoal(BaseModel):
     start_date: date
     deadline: date
     frequency: GoalFrequency
-    frequency_value: Optional[int] = Field(default=None)
+    frequency_value: Optional[int] = Field(default=None, ge=1)
     list_dates: Optional[list[date]] = Field(default=None)
     min_session_duration: int = Field(ge=1)# In minutes
     milestones: list[UserMilestone]

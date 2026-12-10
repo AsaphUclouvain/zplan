@@ -11,7 +11,7 @@ import { useCurrent } from "@/features/auth/api/use-current";
 import { useLogout } from "@/features/auth/api/use-logout";
 import type { CurrentUser } from "@/features/auth/types";
 import { useUpdateMe } from "../api/use-update-me";
-import { NAME_MAX_LENGTH, NAME_MIN_LENGTH } from "../constants";
+import { NAME_MAX_LENGTH, NAME_MIN_LENGTH } from "@/features/auth/constants";
 import { SettingsRow, SettingsSection } from "./settings-section";
 
 const PROVIDER_LABEL: Record<CurrentUser["auth_provider"], string> = {

@@ -1,7 +1,7 @@
 """PATCH /auth/me: the settings page changes the signed-in user's display name."""
 import pytest
 
-from tests.conftest import register
+from tests.conftest import PASSWORD, register
 
 
 async def test_me_reports_the_sign_in_method(make_client):
@@ -29,6 +29,21 @@ async def test_update_name_uses_the_sign_up_rule(make_client, name):
     res = await client.patch("/api/v1/auth/me", json={"name": name})
     assert res.status_code == 422
     assert (await client.get("/api/v1/auth/me")).json()["name"] == "tester"
+
+
+async def test_sign_up_uses_the_same_name_rule(make_client):
+    client = await make_client()
+    short = await client.post(
+        "/api/v1/auth/register",
+        json={"name": "  ab  ", "email": "short-name@test.dev", "password": PASSWORD},
+    )
+    assert short.status_code == 422
+    padded = await client.post(
+        "/api/v1/auth/register",
+        json={"name": "  Asaph  ", "email": "padded-name@test.dev", "password": PASSWORD},
+    )
+    assert padded.status_code == 201, padded.text
+    assert (await client.get("/api/v1/auth/me")).json()["name"] == "Asaph"
 
 
 async def test_update_name_needs_a_session(make_client):

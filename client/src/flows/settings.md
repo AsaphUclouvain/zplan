@@ -49,11 +49,11 @@ Readers
 ── Name ────────────────────────────────────────────────────────
 
 Type a new name → "Save" appears (only when it changed)
-  │  client check: 4–50 characters after trimming   [features/settings/constants.ts]
+  │  client check: 4–50 characters after trimming   [features/auth/constants.ts]
   │
   ├─ PATCH /api/v1/auth/me { name }                [features/settings/api/use-update-me.ts]
   │    API  api/v1/auth.py → AuthService.update_me
-  │         UserUpdate trims and checks is_valid_name (same rule as sign-up)
+  │         UserUpdate → clean_name: trim, 4–50 (same rule as sign-up)
   │         401 if signed out · 422 if the name is out of bounds
   │         saves → UserPublic (now with auth_provider)
   │

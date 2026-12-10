@@ -127,7 +127,7 @@ start 31 Jan 2027 → 31 Jan, 28 Feb, 31 Mar, 30 Apr, 31 May   (the clamp to 28 
 start 30 Jan 2028 → 30 Jan, 29 Feb, 30 Mar                   (leap year)
 ```
 
-The add-goal form runs the same rule (`addMonths` in `client/src/lib/dates.ts`) to check that each milestone has at least one session before it.
+The add-goal form runs the same rule (`occurrenceDates` in `client/src/features/goals/recurrence.ts`, built on `addMonths` / `addDays` in `client/src/lib/dates.ts`) to check that each milestone has at least one session before it. For an irregular goal it uses only the picked dates, as the API does. Both sides are checked against the same cases in `shared/recurrence-cases.json` (server: `pytest tests/test_recurrence.py`; client: `npm run test:recurrence`), decision D32.
 
 Each session is inserted into the corresponding **Daily Backlog**, provided there is enough remaining time available that day.
 

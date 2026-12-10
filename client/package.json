@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:recurrence": "node --import ./scripts/ts-resolve.mjs scripts/check-recurrence.ts"
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.21",

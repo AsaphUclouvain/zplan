@@ -16,9 +16,12 @@ NAME_MIN_LENGTH = 4
 NAME_MAX_LENGTH = 50
 
 
-def is_valid_name(name: str) -> bool:
-    """The one rule for a display name, at sign-up and in settings."""
-    return NAME_MIN_LENGTH <= len(name) <= NAME_MAX_LENGTH
+def clean_name(name: str) -> str:
+    """The one rule for a display name, at sign-up and in settings: trimmed, then 4 to 50 characters."""
+    name = name.strip()
+    if not NAME_MIN_LENGTH <= len(name) <= NAME_MAX_LENGTH:
+        raise ValueError(f"Name must be {NAME_MIN_LENGTH} to {NAME_MAX_LENGTH} characters")
+    return name
 
 
 class AuthProvider(str, Enum):
@@ -34,8 +37,7 @@ class UserRegister(BaseModel):
 
     @model_validator(mode='after')
     def validate_user_login_fields(self) -> Self:
-        if not is_valid_name(self.name):
-            raise ValueError("Invalid name")
+        self.name = clean_name(self.name)
 
         if not EMAIL_REGEX.match(self.email):
             raise ValueError("Email invalid")
@@ -64,9 +66,7 @@ class UserUpdate(BaseModel):
 
     @model_validator(mode='after')
     def validate_name(self) -> Self:
-        self.name = self.name.strip()
-        if not is_valid_name(self.name):
-            raise ValueError(f"Name must be {NAME_MIN_LENGTH} to {NAME_MAX_LENGTH} characters")
+        self.name = clean_name(self.name)
         return self
 
 class UserPublic(BaseModel):

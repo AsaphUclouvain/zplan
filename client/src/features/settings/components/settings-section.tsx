@@ -40,14 +40,13 @@ export function Segmented<T extends string>({
 }: {
   label: string;
   value: T | undefined;
-  options: readonly { value: T; label: string; icon?: React.ComponentType<{ className?: string }> }[];
+  options: readonly { value: T; label: string }[];
   onChange: (value: T) => void;
 }) {
   return (
     <div role="radiogroup" aria-label={label} className="inline-flex rounded-md bg-secondary p-0.5">
       {options.map((o) => {
         const checked = o.value === value;
-        const Icon = o.icon;
         return (
           <button
             key={o.value}
@@ -56,13 +55,12 @@ export function Segmented<T extends string>({
             aria-checked={checked}
             onClick={() => onChange(o.value)}
             className={cn(
-              "flex h-7 items-center gap-1.5 rounded-[5px] px-2.5 text-xs font-medium transition-colors",
+              "flex h-7 items-center rounded-[5px] px-2.5 text-xs font-medium transition-colors",
               checked
                 ? "bg-card text-foreground shadow-[0_0_0_1px_var(--border),0_1px_2px_oklch(0_0_0/0.06)]"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            {Icon && <Icon className="size-3.5" />}
             {o.label}
           </button>
         );
